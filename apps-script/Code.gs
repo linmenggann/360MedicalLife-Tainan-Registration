@@ -1893,6 +1893,11 @@ const FOLLOWUP = {
     dates: '10 月 17 日至 18 日',
     photoUrl: 'https://drive.google.com/drive/folders/1H3oABkTnx8R6HL1Hb-Hfv_q6FyHXOcD-?usp=sharing',
     exclude: ['林宏榮']                 // 不寄送（使用者 2026-10-19 指定）
+  },
+  '第二梯次': {
+    dates: '11 月 14 日至 15 日',
+    photoUrl: 'https://drive.google.com/drive/folders/1MGyFA0XeBaCwhlynKv5AHd_zw_7pktKz?usp=sharing',
+    exclude: []                         // 全部寄送（使用者 2026-11-16 未指定排除對象）
   }
 };
 // 簽名檔與行前提醒信相同（signatureText_／signatureHtml_；第一梯次寄出後於 2026-10-19 統一）
