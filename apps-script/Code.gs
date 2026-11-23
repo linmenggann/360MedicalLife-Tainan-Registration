@@ -2092,9 +2092,9 @@ const SURVEY_SHEETS = {
   '第二梯次': '第二梯次活動滿意度調查',
   '第三梯次': '第三梯次活動滿意度調查'
 };
-// 停止受理填寫問卷的梯次（活動已結束；2026-11-10 起第一梯次）：拒絕查詢、照片上傳與送出（已寫入的送出代碼仍回覆成功）。
+// 停止受理填寫問卷的梯次（活動已結束；2026-11-10 起第一梯次、2026-11-23 起第二梯次）：拒絕查詢、照片上傳與送出（已寫入的送出代碼仍回覆成功）。
 // 問卷網頁 assets/survey.js 的 SESSIONS 也要設定 closed: true，頁面才會顯示「已停止受理填寫」
-const SURVEY_CLOSED = ['第一梯次'];
+const SURVEY_CLOSED = ['第一梯次', '第二梯次'];
 const surveyClosed_ = session => ({ ok: false, error: 'closed', message: session + '活動滿意度調查已停止受理填寫。如有問題，請洽教學部（分機 57440）。' });
 // 雲端硬碟資料夾 ID：photo＝活動照、social＝社群媒體截圖
 const SURVEY_FOLDERS = {

@@ -34,10 +34,10 @@ const CONFIG = {
   DIRECT_FAILS_BEFORE_PROXY: 2   // 直接上傳連續失敗幾次（後端仍連得上）後，改由後端代傳分塊
 };
 
-// closed：停止受理填寫（活動已結束；2026-11-10 起第一梯次）。後端 Code.gs 的 SURVEY_CLOSED 也要一併設定
+// closed：停止受理填寫（活動已結束；2026-11-10 起第一梯次、2026-11-23 起第二梯次）。後端 Code.gs 的 SURVEY_CLOSED 也要一併設定
 const SESSIONS = {
   "第一梯次": { date: "115/10/17（六）–10/18（日）", page: "survey-1.html", closed: true },
-  "第二梯次": { date: "115/11/14（六）–11/15（日）", page: "survey-2.html" },
+  "第二梯次": { date: "115/11/14（六）–11/15（日）", page: "survey-2.html", closed: true },
   "第三梯次": { date: "115/11/21（六）–11/22（日）", page: "survey-3.html" }
 };
 const SESSION = document.body.dataset.session;
