@@ -1898,6 +1898,11 @@ const FOLLOWUP = {
     dates: '11 月 14 日至 15 日',
     photoUrl: 'https://drive.google.com/drive/folders/1MGyFA0XeBaCwhlynKv5AHd_zw_7pktKz?usp=sharing',
     exclude: []                         // 全部寄送（使用者 2026-11-16 未指定排除對象）
+  },
+  '第三梯次': {
+    dates: '11 月 21 日至 22 日',
+    photoUrl: 'https://drive.google.com/drive/folders/1hCixkSJm9G5zTEeX5tcyVyfB6a60B_MA?usp=drive_link',
+    exclude: []                         // 全部寄送（使用者 2026-11-23 未指定排除對象）
   }
 };
 // 簽名檔與行前提醒信相同（signatureText_／signatureHtml_；第一梯次寄出後於 2026-10-19 統一）
