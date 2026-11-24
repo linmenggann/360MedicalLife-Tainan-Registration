@@ -203,6 +203,7 @@ function onOpen() {
     .addSeparator()
     .addItem('建立活動滿意度調查分頁＋檢查雲端硬碟資料夾', 'setupSurvey')
     .addItem('清除未完成送出的暫存照片（超過 1 天）', 'cleanupSurveyUploads')
+    .addItem('重新編號活動滿意度調查（編號重複時）', 'renumberSurveyDialog')
     .addSeparator()
     .addItem('驗收測試：人事號不被轉成科學記號', 'testTextColumns')
     .addItem('清除人事號等欄位的前置撇號', 'fixApostrophes')
@@ -2514,6 +2515,7 @@ function submitSurvey_(d) {
     if (!lock.tryLock(30000)) return { ok: false, error: 'busy', message: '目前填寫人數較多，系統忙碌中，請稍候再送出一次。' };
     let no, photoName, socialName = '';
     try {
+      SpreadsheetApp.flush();                          // 取得鎖定後再讀一次最新資料，再決定編號（2026-11-24 第三梯次曾出現兩個 11 號）
       const entries = surveyEntries_(sheet);
       const again = entries.find(x => x.id === submissionId);
       if (again) return { ok: true, submitted: true, no: again.no, name: reg.name, social: !!social, repeated: true };
@@ -2628,4 +2630,112 @@ function cleanupSurveyUploads() {
     } catch (e) { Logger.log(s + SURVEY_KINDS[k] + '：' + e); }
   }));
   SpreadsheetApp.getUi().alert('已將 ' + n + ' 個超過 1 天未完成送出的暫存照片移到垃圾桶。');
+}
+
+/* ------------------------------------------------------------------ */
+/* 重新編號活動滿意度調查（使用者 2026-11-24 要求：第三梯次出現兩個 11 號）  */
+/* ------------------------------------------------------------------ */
+/*
+ * 依「填寫時間」先後重新編為 1、2、3…（沒有填寫時間的排在最後；同一時間依列的順序）。
+ * 編號有變的那幾份：更新「編號」欄；雲端硬碟的活動照、社群媒體截圖改名為「新編號-梯次-姓名.副檔名」，
+ * 試算表「活動照」「社群媒體截圖」欄的顯示文字一併更新（連結不變）。資料列不搬動，其他欄位不動。
+ * 整個過程持有鎖定，期間有人送出問卷會等編號完成後再寫入（取得下一個號碼）。可重複執行。
+ */
+const isDate_ = v => Object.prototype.toString.call(v) === '[object Date]' && !isNaN(v.getTime());
+
+/** 讀取分頁並算出新編號：{ headers, rows: [{ row, oldNo, newNo, name }], changes, dups } 或 { error } */
+function surveyRenumberPlan_(sheet) {
+  const lastCol = Math.max(sheet.getLastColumn(), 1);
+  const headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(h => String(h).trim());
+  const cNo = headers.indexOf('編號'), cName = headers.indexOf('姓名'), cTime = headers.indexOf('填寫時間');
+  if (cNo === -1 || cName === -1) return { error: '分頁缺少「編號」或「姓名」欄位。' };
+  const n = sheet.getLastRow() - 1;
+  if (n < 1) return { headers: headers, rows: [], changes: [], dups: [] };
+  const rows = sheet.getRange(2, 1, n, headers.length).getValues()
+    .map((r, i) => ({ row: i + 2, oldNo: r[cNo], name: String(r[cName]).trim(), time: cTime !== -1 && isDate_(r[cTime]) ? r[cTime].getTime() : Infinity }))
+    .filter(x => x.name || String(x.oldNo).trim());
+  rows.slice().sort((a, b) => a.time - b.time || a.row - b.row).forEach((x, i) => { x.newNo = i + 1; });
+  const count = {};
+  rows.forEach(x => { const k = String(x.oldNo).trim(); count[k] = (count[k] || 0) + 1; });
+  return {
+    headers: headers, rows: rows,
+    changes: rows.filter(x => Number(x.oldNo) !== x.newNo).sort((a, b) => a.newNo - b.newNo),
+    dups: Object.keys(count).filter(k => k && count[k] > 1)
+  };
+}
+
+/** 從儲存格的連結找出雲端硬碟檔案；沒有連結時在該梯次資料夾以「舊編號-梯次-姓名.」找 */
+function surveyCellFile_(rich, session, kind, oldNo, name) {
+  let url = rich && rich.getLinkUrl ? rich.getLinkUrl() : null;
+  if (!url && rich && rich.getRuns) rich.getRuns().some(r => (url = r.getLinkUrl()));
+  const m = String(url || '').match(/\/d\/([A-Za-z0-9_-]+)/) || String(url || '').match(/[?&]id=([A-Za-z0-9_-]+)/);
+  if (m) { try { return DriveApp.getFileById(m[1]); } catch (e) { /* 改用檔名找 */ } }
+  const text = rich && rich.getText ? String(rich.getText()).trim() : '';
+  if (!text) return null;                                // 這一欄本來就沒有檔案（例如沒有上傳社群截圖）
+  const prefix = String(oldNo).trim() + '-' + session + '-' + safeFileName_(name) + '.';
+  const it = DriveApp.getFolderById(SURVEY_FOLDERS[session][kind]).searchFiles('title contains "' + prefix.replace(/"/g, '') + '" and trashed = false');
+  while (it.hasNext()) { const f = it.next(); if (f.getName().indexOf(prefix) === 0) return f; }
+  return null;
+}
+
+/** 依計畫寫入新編號並改檔名（呼叫端需持有 ScriptLock）；回傳 { changed, renamed, missing } */
+function applySurveyRenumber_(sheet, session, plan) {
+  const cNo = plan.headers.indexOf('編號');
+  const cols = { photo: plan.headers.indexOf('活動照'), social: plan.headers.indexOf('社群媒體截圖') };
+  let renamed = 0;
+  const missing = [];
+  plan.changes.forEach(x => {
+    Object.keys(cols).forEach(kind => {
+      if (cols[kind] === -1) return;
+      const cell = sheet.getRange(x.row, cols[kind] + 1);
+      const rich = cell.getRichTextValue();
+      const file = surveyCellFile_(rich, session, kind, x.oldNo, x.name);
+      if (!file) {
+        if (rich && String(rich.getText()).trim()) missing.push(x.name + '的' + SURVEY_KINDS[kind] + '（' + rich.getText() + '）');
+        return;
+      }
+      const ext = (String(file.getName()).match(/\.[^.]+$/) || [''])[0];
+      const newName = x.newNo + '-' + session + '-' + safeFileName_(x.name) + ext;
+      file.setName(newName);
+      cell.setRichTextValue(SpreadsheetApp.newRichTextValue().setText(newName).setLinkUrl(file.getUrl()).build());
+      renamed++;
+    });
+    sheet.getRange(x.row, cNo + 1).setValue(x.newNo);
+  });
+  SpreadsheetApp.flush();
+  return { changed: plan.changes.length, renamed: renamed, missing: missing };
+}
+
+/** 選單：重新編號活動滿意度調查（先列出會變更的編號，確認後執行） */
+function renumberSurveyDialog() {
+  const ui = SpreadsheetApp.getUi();
+  const session = askSession_(ui, '重新編號活動滿意度調查');
+  if (!session) return;
+  const sheet = ss_().getSheetByName(SURVEY_SHEETS[session]);
+  if (!sheet || sheet.getLastRow() < 2) { ui.alert('「' + SURVEY_SHEETS[session] + '」分頁沒有資料。'); return; }
+  const plan = surveyRenumberPlan_(sheet);
+  if (plan.error) { ui.alert(plan.error); return; }
+  if (!plan.changes.length) { ui.alert('「' + SURVEY_SHEETS[session] + '」共 ' + plan.rows.length + ' 份，編號已是 1～' + plan.rows.length + ' 且沒有重複，不需要重新編號。'); return; }
+  const ok = ui.alert('確認重新編號（' + SURVEY_SHEETS[session] + '）',
+    '共 ' + plan.rows.length + ' 份，依填寫時間先後重新編為 1～' + plan.rows.length + '。' +
+    (plan.dups.length ? '\n目前重複的編號：' + plan.dups.join('、') : '') +
+    '\n\n將變更 ' + plan.changes.length + ' 份：\n' + plan.changes.map(x => x.name + '：' + (String(x.oldNo).trim() || '（空白）') + ' → ' + x.newNo).join('\n') +
+    '\n\n雲端硬碟「' + session + '」的活動照與社群媒體截圖會一併改名為「新編號-' + session + '-姓名」，試算表的連結文字也會更新。\n確定執行？',
+    ui.ButtonSet.YES_NO);
+  if (ok !== ui.Button.YES) return;
+
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(30000)) { ui.alert('目前有人正在送出問卷，請稍候再試。'); return; }
+  let res;
+  try {
+    SpreadsheetApp.flush();
+    const fresh = surveyRenumberPlan_(sheet);            // 鎖定後重新計算（確認期間可能有人送出）
+    if (fresh.error) { ui.alert(fresh.error); return; }
+    res = applySurveyRenumber_(sheet, session, fresh);
+  } finally {
+    lock.releaseLock();
+  }
+  try { publishStats(); } catch (e) { Logger.log('publishStats 失敗：' + e); }   // 公開名單的「已填寫編號」
+  ui.alert('重新編號完成：變更 ' + res.changed + ' 份的編號，雲端硬碟改名 ' + res.renamed + ' 個檔案。' +
+    (res.missing.length ? '\n\n⚠️ 找不到以下檔案（編號已更新，請手動改檔名）：\n' + res.missing.join('\n') : ''));
 }
