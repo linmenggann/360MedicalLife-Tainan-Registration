@@ -101,9 +101,7 @@ button{font:inherit;cursor:pointer}
 .ph{position:relative;margin:0;border-radius:16px;overflow:hidden;background:var(--chip);aspect-ratio:4/3;cursor:zoom-in;border:0;padding:0;display:block;width:100%}
 .photos .ph:first-child{aspect-ratio:16/9}
 .photos.n2 .ph{grid-column:1/-1;aspect-ratio:16/9}
-.ph img{position:absolute;left:0;top:-6%;display:block;width:100%;height:112%;object-fit:cover}
-.ph .kb{position:absolute;inset:0;display:block;animation:kb var(--kd,18s) ease-in-out var(--kdl,0s) infinite alternate;will-change:transform}
-@keyframes kb{from{transform:scale(1.02)}to{transform:scale(1.14) translate(var(--kx,0%),var(--ky,0%))}}
+.ph img{width:100%;height:112%;object-fit:cover;transform:translateY(-6%)}
 .ph .cap{position:absolute;left:10px;bottom:10px;max-width:calc(100% - 20px);background:rgba(18,20,26,.74);color:#fff;font-size:14px;font-weight:700;line-height:1.3;padding:6px 12px;border-radius:10px;text-align:left}
 .ph .cap small{display:block;font-size:12px;font-weight:500;color:#f4d9a8}
 
@@ -202,7 +200,7 @@ footer p{margin:4px 0}
 .reg{display:none}
 }
 @media(max-width:420px){.tabs button{padding:8px 12px}.brand span:last-child{display:none}}
-@media(prefers-reduced-motion:reduce){.ph img{transform:none;top:0;height:100%}.ph .kb{animation:none}}
+@media(prefers-reduced-motion:reduce){.ph img{transform:none;height:100%}}
 </style>
 </head>
 <body>
@@ -340,10 +338,7 @@ $('#dates').innerHTML = D.sessions.map(s => `<span><b>${esc(s.key)}</b>${esc(s.d
 
 /* ---------- 花絮：四個面向 ---------- */
 const photoById = Object.fromEntries(D.photos.map((p, i) => [p.id, Object.assign(p, { i })]));
-// Ken Burns：每張照片緩慢推近並往不同方向平移，速度與起點錯開，避免整排照片同步晃動
-const KB = [[-4, -3], [4, -2], [-3, 3], [3, 3], [0, -4], [-4, 1], [4, 2], [2, -3], [-2, 4], [0, 3]];
-const kbStyle = i => { const [x, y] = KB[i % KB.length]; return `--kx:${x}%;--ky:${y}%;--kd:${16 + (i % 3) * 3}s;--kdl:-${(i * 2.3).toFixed(1)}s`; };
-const phBtn = id => { const p = photoById[id]; return `<button class="ph" type="button" data-i="${p.i}" aria-label="放大照片：${esc(p.cap)}"><span class="kb" style="${kbStyle(p.i)}"><img src="${esc(p.file)}" alt="${esc(p.alt)}" loading="lazy" decoding="async"></span><span class="cap"><small>${esc(p.cap.split('｜')[0])}</small>${esc(p.cap.split('｜')[1] || '')}</span></button>`; };
+const phBtn = id => { const p = photoById[id]; return `<button class="ph" type="button" data-i="${p.i}" aria-label="放大照片：${esc(p.cap)}"><img src="${esc(p.file)}" alt="${esc(p.alt)}" loading="lazy" decoding="async"><span class="cap"><small>${esc(p.cap.split('｜')[0])}</small>${esc(p.cap.split('｜')[1] || '')}</span></button>`; };
 $('#facets').innerHTML = D.facets.map((f, i) => `
   <section class="band facet${i % 2 ? ' flip' : ''}" style="--fc:${FC[f.key]}" aria-labelledby="f-${f.key}">
     <div class="wrap fgrid">
@@ -436,7 +431,7 @@ if (window.gsap && window.ScrollTrigger) {
     gsap.ticker.lagSmoothing(0);
   }
   if (!reduce) {
-    gsap.utils.toArray('.ph img').forEach(img => gsap.fromTo(img, { yPercent: -5 }, { yPercent: 5, ease: 'none', scrollTrigger: { trigger: img.parentElement, start: 'top bottom', end: 'bottom top', scrub: true } }));
+    gsap.utils.toArray('.ph img').forEach(img => gsap.fromTo(img, { yPercent: -6 }, { yPercent: 6, ease: 'none', scrollTrigger: { trigger: img.parentElement, start: 'top bottom', end: 'bottom top', scrub: true } }));
     gsap.utils.toArray('.stops li').forEach((li, i) => gsap.fromTo(li, { x: -10 }, { x: 0, ease: 'none', scrollTrigger: { trigger: li, start: 'top 95%', end: 'top 70%', scrub: true } }));
   }
 }
