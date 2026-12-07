@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>360°醫學人生活動成果</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion：三梯次走讀的成果展，溫暖、有府城黃昏與廟埕燈火的節慶感，數據段落回到報表的冷靜
+   IDEA 府城廟埕的黃昏燈會＋行程手冊：紅燈籠、燕尾脊、紅磚巷弄，照片串成一圈「360°」
+   PICTURE Three.js 場景：燕尾脊廟宇、搖曳燈籠、可拖曳的 360° 照片環；花絮頁尾有 cannon-es 擲筊
+   COLOUR 報名網頁品牌色：紅磚 #b4432f 為主、廟宇金 #d9a441、紅樹林綠 #3e7c59、四草水色 #2f5f72，底色米紙；夜間為深夜廟埕
+   TYPE Noto Serif TC 900 標題（廟匾的厚重）＋ Noto Sans TC 內文
+   LAYOUT 首屏黃昏全幅，標題在左下、照片環在右；手機改為標題在上、場景在下；以下兩個頁籤：花絮（四面向）與活動滿意度（報表） */
+:root{color-scheme:light dark;
+--bg:light-dark(#f8f1e3,#11161c);--paper:light-dark(#fffaf1,#1a2129);--ink:light-dark(#2b2a28,#f2ebde);--soft:light-dark(#5f5a53,#b9b1a3);
+--line:light-dark(#e3d6bf,#2f3944);--brick:light-dark(#b4432f,#e57a61);--brickd:light-dark(#8a2f22,#f0a08b);--gold:light-dark(#a87a22,#e3bc62);
+--green:light-dark(#3e7c59,#7fc59d);--teal:light-dark(#2f5f72,#83bcd2);--grey:light-dark(#8c857b,#8f989f);--chip:light-dark(#efe3cb,#26303a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+html.lenis,html.lenis body{height:auto}
+.lenis.lenis-smooth{scroll-behavior:auto!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Noto Serif TC","Songti TC","PMingLiU",serif;line-height:1.08;letter-spacing:-.01em;margin:0;text-wrap:balance}
+img{max-width:100%;display:block}
+a{color:inherit}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding-block:clamp(36px,5vw,72px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+
+/* 頂部列 */
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px max(5vw,16px);background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:700}
+.mark{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:var(--brick);color:#fff;font:900 14px/1 "Noto Serif TC",serif}
+.tabs{display:flex;gap:6px;margin-left:auto;background:var(--chip);padding:4px;border-radius:999px}
+.tabs button{border:0;background:none;color:var(--ink);padding:8px 18px;min-height:40px;border-radius:999px;font-weight:700}
+.tabs button[aria-selected=true]{background:var(--brick);color:#fff}
+.reg{font-size:14px;color:var(--soft);text-decoration:none;padding:8px 4px}
+.reg:hover{color:var(--brick)}
+
+/* 首屏：府城黃昏 */
+.hero{position:relative;height:min(84svh,780px);min-height:560px;overflow:hidden;background:linear-gradient(180deg,#1b2140 0%,#3a2f55 34%,#8e4a4a 62%,#e08a4c 82%,#f3b866 100%);color:#fff8ec}
+.hero canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y}
+.hero-fallback{position:absolute;inset:0;display:none;grid-template-columns:repeat(3,1fr);gap:6px;padding:6px;opacity:.55}
+.hero-fallback img{width:100%;height:100%;object-fit:cover;border-radius:10px}
+.no3d .hero-fallback{display:grid}
+.hero-copy{position:absolute;left:max(5vw,16px);bottom:clamp(28px,6vh,64px);max-width:min(540px,46%);z-index:2}
+.hero-copy::before{content:"";position:absolute;inset:-40px -60px -40px -80px;z-index:-1;background:radial-gradient(closest-side,rgba(20,16,30,.62),rgba(20,16,30,0));pointer-events:none}
+.hero h1{font-size:clamp(46px,6.4vw,84px);font-weight:900;color:#fff8ec}
+.hero h1 .deg{color:#ffd27a}
+.hero .h1b{font:900 clamp(22px,2.6vw,32px)/1.2 "Noto Serif TC",serif;margin:8px 0 14px}
+.hero .tag{margin:0 0 16px;font-size:16px;color:#f6e8d2;max-width:34em}
+.sess{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none}
+.sess li{background:rgba(255,248,236,.14);border:1px solid rgba(255,248,236,.32);border-radius:999px;padding:6px 14px;font-size:14px;white-space:nowrap}
+.sess b{color:#ffd27a;margin-right:6px}
+.ring-cap{position:absolute;right:max(5vw,16px);bottom:clamp(28px,6vh,64px);margin:0;z-index:2;background:rgba(20,16,30,.55);border:1px solid rgba(255,248,236,.3);border-radius:999px;padding:8px 16px;font-weight:700;font-size:15px}
+.hint{position:absolute;right:max(5vw,16px);top:18px;margin:0;font-size:13px;color:#f6e8d2;z-index:2;opacity:.9}
+.no3d .ring-cap,.no3d .hint{display:none}
+
+/* 花絮：路線 */
+.route{background:var(--paper);border-bottom:1px solid var(--line)}
+.route h2,.facet h2,.jiao h2,.sv h2{font-size:clamp(30px,3.6vw,44px)}
+.route .lead{color:var(--soft);margin:10px 0 0;max-width:46em}
+.days{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(16px,3vw,40px);margin-top:28px}
+.day h3{font-size:20px;margin-bottom:6px;color:var(--brick)}
+.stops{list-style:none;margin:0;padding:0;position:relative}
+.stops::before{content:"";position:absolute;left:11px;top:10px;bottom:10px;border-left:2px dashed var(--brick);opacity:.55}
+.stops li{position:relative;padding:8px 0 8px 36px}
+.stops li::before{content:"";position:absolute;left:4px;top:15px;width:16px;height:16px;border-radius:50%;background:var(--paper);border:3px solid var(--brick)}
+.stops li.meal::before{border-color:var(--gold);background:var(--gold)}
+.stops b{display:block}
+.stops span{color:var(--soft);font-size:15px}
+.dates{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.dates span{background:var(--chip);border-radius:999px;padding:7px 16px;font-size:15px;white-space:nowrap}
+.dates b{color:var(--brick);margin-right:6px}
+
+/* 花絮：四個面向 */
+.facet{border-bottom:1px solid var(--line)}
+.facet:nth-of-type(even){background:var(--paper)}
+.fgrid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(20px,3.5vw,48px);align-items:start}
+.facet.flip .ftext{order:2}
+.fhead{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.fico{flex:none;width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:var(--fc)}
+.fico svg{width:34px;height:34px}
+.facet h2{color:var(--fc)}
+.fdesc{margin:0 0 14px;color:var(--soft)}
+.ftext ul{margin:0 0 18px;padding-left:1.2em}
+.ftext li{margin:4px 0}
+.quote{margin:0 0 12px;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:14px 16px 12px 52px;position:relative}
+.facet:nth-of-type(even) .quote{background:var(--paper)}
+.facet:nth-of-type(odd) .quote{background:var(--paper)}
+.quote::before{content:"“";position:absolute;left:14px;top:2px;font:900 46px/1 "Noto Serif TC",serif;color:var(--fc)}
+.quote p{margin:0}
+.quote cite{display:block;margin-top:6px;font-style:normal;font-size:14px;font-weight:700;color:var(--fc)}
+.photos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.photos .ph:first-child{grid-column:1/-1}
+.ph{position:relative;margin:0;border-radius:16px;overflow:hidden;background:var(--chip);aspect-ratio:4/3;cursor:zoom-in;border:0;padding:0;display:block;width:100%}
+.photos .ph:first-child{aspect-ratio:16/9}
+.photos.n2 .ph{grid-column:1/-1;aspect-ratio:16/9}
+.ph img{width:100%;height:112%;object-fit:cover;transform:translateY(-6%)}
+.ph .cap{position:absolute;left:10px;bottom:10px;max-width:calc(100% - 20px);background:rgba(18,20,26,.74);color:#fff;font-size:14px;font-weight:700;line-height:1.3;padding:6px 12px;border-radius:10px;text-align:left}
+.ph .cap small{display:block;font-size:12px;font-weight:500;color:#f4d9a8}
+
+/* 擲筊 */
+.jiao{background:linear-gradient(180deg,#3a1712,#5b2018);color:#fff3e4}
+.jgrid{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,5fr);gap:clamp(20px,3vw,40px);align-items:center;margin-top:20px}
+.jiao .lead{color:#f2d9c2;margin:10px 0 0;max-width:42em}
+.jfig{position:relative;aspect-ratio:4/3;border-radius:18px;overflow:hidden;background:radial-gradient(circle at 50% 40%,#8b2a1c,#3a1210)}
+.jfig canvas{position:absolute;inset:0;width:100%;height:100%}
+.jres{background:rgba(255,243,228,.08);border:1px solid rgba(255,243,228,.24);border-radius:18px;padding:22px}
+.jres .verdict{font:900 clamp(30px,3.4vw,40px)/1.1 "Noto Serif TC",serif;color:#ffd27a;margin:0}
+.jres .why{margin:6px 0 16px;color:#f2d9c2}
+.jres blockquote{margin:0 0 18px;font-size:17px}
+.jres cite{display:block;margin-top:8px;font-style:normal;font-weight:700;color:#ffd27a;font-size:14px}
+.throw{border:0;background:#ffd27a;color:#3a1712;font-weight:900;font-size:18px;padding:12px 28px;min-height:48px;border-radius:999px}
+.throw:disabled{opacity:.6;cursor:wait}
+.jnote{font-size:14px;color:#e6c9b0;margin:12px 0 0}
+
+/* 活動滿意度 */
+.sv{border-bottom:1px solid var(--line)}
+.sv:nth-of-type(even){background:var(--paper)}
+.find{font-size:clamp(30px,3.8vw,46px);max-width:22em}
+.sub{color:var(--soft);margin:12px 0 0;max-width:52em}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:12px;margin-top:26px}
+.kpi{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+.kpi b{display:block;font:900 clamp(34px,4vw,48px)/1 "Noto Serif TC",serif;color:var(--kc,var(--brick));white-space:nowrap}
+.kpi b small{font-size:.42em;margin-left:4px}
+.kpi span{display:block;margin-top:8px;font-weight:700}
+.kpi em{display:block;font-style:normal;color:var(--soft);font-size:14px}
+.fov{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:24px}
+.fcard{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:16px}
+.fcard h3{font-size:22px;color:var(--fc);display:flex;align-items:center;gap:10px}
+.fcard h3 .fico{width:40px;height:40px}
+.fcard h3 .fico svg{width:24px;height:24px}
+.big{font:900 40px/1 "Noto Serif TC",serif;color:var(--fc);margin:12px 0 2px;white-space:nowrap}
+.big small{font-size:16px;color:var(--soft);font-weight:700;margin-left:4px}
+.srows{margin-top:12px;display:grid;gap:6px}
+.srow{display:grid;grid-template-columns:4.6em minmax(0,1fr) 2.6em;gap:8px;align-items:center;font-size:14px}
+.srow .t{height:10px;border-radius:5px;background:var(--chip);overflow:hidden}
+.srow .t i{display:block;height:100%;background:var(--fc);border-radius:5px}
+.srow b{text-align:right;font-variant-numeric:tabular-nums}
+.dots{position:relative;height:56px;margin-top:14px}
+.dots .track{position:absolute;left:0;right:0;top:20px;border-top:2px solid var(--line)}
+.dots i{position:absolute;top:10px;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:var(--fc);color:#fff;font:700 12px/22px "Noto Sans TC",sans-serif;text-align:center;font-style:normal;border:2px solid var(--bg)}
+.dots .ax{position:absolute;top:36px;font-size:13px;color:var(--soft)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--soft);margin:18px 0 6px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.qgroup{margin-top:26px}
+.qgroup h3{font-size:20px;color:var(--fc);margin-bottom:8px}
+.qrow{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) 3.6em;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.qrow .ql{font-size:15px}
+.qrow .ql small{display:block;color:var(--soft);font-size:13px}
+.bar{display:flex;height:26px;border-radius:7px;overflow:hidden;background:var(--chip)}
+.bar span{display:grid;place-items:center;color:#fff;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden}
+.qrow .m{text-align:right;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.comp .qrow{grid-template-columns:minmax(0,9em) minmax(0,1fr) 3.6em}
+.themes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:20px}
+.theme{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:16px}
+.theme b{font:900 32px/1 "Noto Serif TC",serif;color:var(--brick);white-space:nowrap}
+.theme b small{font-size:15px;color:var(--soft);margin-left:4px}
+.theme h3{font-size:19px;margin:8px 0 4px}
+.theme p{margin:0;color:var(--soft);font-size:15px}
+.method{font-size:14px;color:var(--soft);margin-top:22px}
+
+footer{padding:28px max(5vw,16px);font-size:14px;color:var(--soft);border-top:1px solid var(--line)}
+footer p{margin:4px 0}
+
+/* 燈箱 */
+.lb{position:fixed;inset:0;z-index:50;background:rgba(10,8,12,.9);display:grid;grid-template-rows:minmax(0,1fr) auto;padding:16px;gap:10px}
+.lb[hidden]{display:none}
+.lb figure{margin:0;display:grid;place-items:center;min-height:0}
+.lb img{max-height:78svh;border-radius:12px;object-fit:contain}
+.lb figcaption{color:#fff;margin-top:10px;font-weight:700;text-align:center}
+.lb .ctl{display:flex;justify-content:center;gap:10px}
+.lb button{border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.1);color:#fff;border-radius:999px;padding:10px 20px;min-height:44px}
+
+[hidden]{display:none!important}
+@media(max-width:900px){.fov{grid-template-columns:minmax(0,1fr)}.themes{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){
+.hero{height:auto;min-height:0;display:grid}
+.hero canvas{position:relative;height:96vw;max-height:520px;order:2}
+.hero-copy{position:relative;left:auto;bottom:auto;max-width:none;padding:28px 16px 6px;order:1}
+.hero-copy::before{display:none}
+.hero .sep{display:none}
+.hero .nw{display:block}
+.ring-cap{bottom:16px;right:16px}
+.hint{display:none}
+.no3d .hero-fallback{position:relative;order:2;height:70vw}
+.days,.fgrid,.jgrid{grid-template-columns:minmax(0,1fr)}
+.facet.flip .ftext{order:0}
+.qrow{grid-template-columns:minmax(0,1fr) 3.4em}
+.qrow .bar{grid-column:1/-1;grid-row:2}
+.comp .qrow{grid-template-columns:minmax(0,1fr) 3.4em}
+.reg{display:none}
+}
+@media(max-width:420px){.tabs button{padding:8px 12px}.brand span:last-child{display:none}}
+@media(prefers-reduced-motion:reduce){.ph img{transform:none;height:100%}}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#gallery"><span class="mark">360°</span><span>醫學人生｜活動成果</span></a>
+  <nav class="tabs" role="tablist" aria-label="成果頁籤">
+    <button role="tab" id="tab-gallery" aria-controls="gallery" data-v="gallery">花絮</button>
+    <button role="tab" id="tab-survey" aria-controls="survey" data-v="survey">活動滿意度</button>
+  </nav>
+  <a class="reg" href="https://linmenggann.github.io/360MedicalLife-Tainan-Registration/">報名網頁 ↗</a>
+</header>
+
+<section class="hero" aria-label="360°醫學人生｜走進臺南，走進生活">
+  <canvas id="scene" aria-label="府城黃昏的廟宇、燈籠與三梯次照片組成的 360° 照片環"></canvas>
+  <div class="hero-fallback" id="heroFallback" aria-hidden="true"></div>
+  <div class="hero-copy">
+    <h1><span class="deg">360°</span>醫學人生</h1>
+    <p class="h1b">走進臺南，走進生活<span class="sep">｜</span><span class="nw">三梯次活動成果</span></p>
+    <p class="tag">從飲食、信仰、文化與土地認識民眾的生活樣貌，從臺南的日常，拓展照顧的視野。</p>
+    <ul class="sess" id="sessChips"></ul>
+  </div>
+  <p class="hint" id="hint">拖曳轉動 360° 照片環，點照片可放大</p>
+  <p class="ring-cap" id="ringCap" aria-live="polite"></p>
+</section>
+
+<main>
+<div id="gallery" class="view" role="tabpanel" aria-labelledby="tab-gallery">
+  <section class="band route">
+    <div class="wrap">
+      <h2>三個週末，同一條走讀路線</h2>
+      <p class="lead">從府城的廟宇巷弄、四草的紅樹林，到後壁菁寮與官田大崎，兩天走過城市與聚落，看見病人在醫院之外的生活。</p>
+      <div class="days">
+        <div class="day"><h3>Day 1｜府城老城・四草・安平</h3><ol class="stops" id="day1"></ol></div>
+        <div class="day"><h3>Day 2｜菁寮・大崎聚落</h3><ol class="stops" id="day2"></ol></div>
+      </div>
+      <div class="dates" id="dates"></div>
+    </div>
+  </section>
+  <div id="facets"></div>
+  <section class="band jiao" aria-labelledby="jiaoT">
+    <div class="wrap">
+      <h2 id="jiaoT">擲筊，抽一則學員的感動</h2>
+      <p class="lead">廟宇是府城生活的中心。擲出聖筊（一平一凸），就從學員寫下的「最感動的一段話」抽出一則。</p>
+      <div class="jgrid">
+        <div class="jfig"><canvas id="jiaoCanvas" aria-label="供桌上的一對筊杯"></canvas></div>
+        <div class="jres" aria-live="polite">
+          <p class="verdict" id="jVerdict">聖筊</p>
+          <p class="why" id="jWhy">一平一凸，神明應允。</p>
+          <blockquote id="jQuote"></blockquote>
+          <button class="throw" id="jThrow" type="button">擲筊</button>
+          <p class="jnote">筊杯落地由物理模擬決定；笑筊（兩平）與陰筊（兩凸）請再擲一次。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div id="survey" class="view" role="tabpanel" aria-labelledby="tab-survey" hidden>
+  <section class="band sv">
+    <div class="wrap">
+      <h2 class="find" id="svFind"></h2>
+      <p class="sub" id="svSub"></p>
+      <div class="kpis" id="kpis"></div>
+    </div>
+  </section>
+  <section class="band sv">
+    <div class="wrap">
+      <h2>三個面向：各梯次平均都在 4.6 分以上</h2>
+      <p class="sub">每個面向 3 題的平均分數（滿分 5 分），下方為各梯次的平均。三梯次差距都在 0.25 分以內。</p>
+      <div class="fov" id="fov"></div>
+    </div>
+  </section>
+  <section class="band sv">
+    <div class="wrap">
+      <h2>11 題的回答分布</h2>
+      <p class="sub">每列是一題，色塊為選「非常同意」「同意」「普通」的比例；右側為平均分數。沒有人選「不同意」或「非常不同意」。</p>
+      <div class="legend" id="qlegend"></div>
+      <div id="qgroups"></div>
+    </div>
+  </section>
+  <section class="band sv comp">
+    <div class="wrap">
+      <h2>參與身分：臨床教師最多，三梯次各有學員與長官同行</h2>
+      <p class="sub">各梯次報名參加人數，依身分分色；右側為該梯次總人數。</p>
+      <div class="legend" id="clegend"></div>
+      <div id="comp"></div>
+    </div>
+  </section>
+  <section class="band sv">
+    <div class="wrap">
+      <h2>學員建議：想要更多時間、也期待繼續辦</h2>
+      <p class="sub" id="themeSub"></p>
+      <div class="themes" id="themes"></div>
+      <p class="method" id="method"></p>
+    </div>
+  </section>
+</div>
+</main>
+
+<footer>
+  <p>奇美醫院教學部｜聯絡窗口：林盟淦 教學行政管理員｜06-281-2811 分機 57440｜910632@chimei.org.tw</p>
+  <p>資料來源：三梯次活動報名資料與活動滿意度調查（115 年 10–11 月）；照片為三梯次活動紀錄。</p>
+</footer>
+
+<div class="lb" id="lb" hidden role="dialog" aria-modal="true" aria-label="照片">
+  <figure><img id="lbImg" alt=""><figcaption id="lbCap"></figcaption></figure>
+  <div class="ctl"><button id="lbPrev" type="button">上一張</button><button id="lbClose" type="button">關閉</button><button id="lbNext" type="button">下一張</button></div>
+</div>
+
+<script>window.DATA=/*__DATA__*/;</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
+<script>
+{
+const D = window.DATA;
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const f2 = x => x.toFixed(2), pct = x => Math.round(x * 100) + '%';
+const FC = { p360: 'var(--gold)', food: 'var(--brick)', care: 'var(--green)', self: 'var(--teal)' };
+const ICON = {
+  p360: '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="20" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="100 26"/><path d="M50 18 l4 10 -10 -2z" fill="#fff"/><circle cx="32" cy="32" r="6" fill="#fff"/></svg>',
+  food: '<svg viewBox="0 0 64 64" aria-hidden="true"><g stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"><path d="M24 22 c-3 -4 3 -6 0 -10"/><path d="M32 20 c-3 -4 3 -6 0 -10"/><path d="M40 22 c-3 -4 3 -6 0 -10"/></g><path d="M8 30 h48 c0 14 -10 24 -24 24 s-24 -10 -24 -24z" fill="#fff"/></svg>',
+  care: '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M12 38 c6 -8 14 -8 20 -2 l8 6 c3 2 1 6 -2 6 l-10 -1" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"/><path d="M8 46 l14 6 c6 2 12 2 18 0 l16 -8" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M32 12 c-4 -6 -12 -4 -12 3 c0 6 12 12 12 12 s12 -6 12 -12 c0 -7 -8 -9 -12 -3z" fill="#fff"/></svg>',
+  self: '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="28" r="9" fill="#fff"/><g stroke="#fff" stroke-width="4" stroke-linecap="round"><path d="M32 6 v6 M32 44 v6 M10 28 h6 M48 28 h6 M16.5 12.5 l4 4 M43.5 43.5 l4 4 M16.5 43.5 l4 -4 M43.5 12.5 l-4 4"/></g><path d="M14 57 q18 -10 36 0" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>'
+};
+const qhtml = q => `<p>「${esc(q.text)}」</p><cite>— ${esc(q.by)}</cite>`;
+
+/* ---------- 首屏文字、路線 ---------- */
+$('#sessChips').innerHTML = D.sessions.map(s => `<li><b>${esc(s.key)}</b>${esc(s.short)}</li>`).join('');
+const stop = x => `<li class="${x.meal ? 'meal' : ''}"><b>${esc(x.name)}</b><span>${esc(x.note)}</span></li>`;
+$('#day1').innerHTML = D.itinerary.day1.map(stop).join('');
+$('#day2').innerHTML = D.itinerary.day2.map(stop).join('');
+$('#dates').innerHTML = D.sessions.map(s => `<span><b>${esc(s.key)}</b>${esc(s.date)}</span>`).join('');
+
+/* ---------- 花絮：四個面向 ---------- */
+const photoById = Object.fromEntries(D.photos.map((p, i) => [p.id, Object.assign(p, { i })]));
+const phBtn = id => { const p = photoById[id]; return `<button class="ph" type="button" data-i="${p.i}" aria-label="放大照片：${esc(p.cap)}"><img src="${esc(p.file)}" alt="${esc(p.alt)}" loading="lazy" decoding="async"><span class="cap"><small>${esc(p.cap.split('｜')[0])}</small>${esc(p.cap.split('｜')[1] || '')}</span></button>`; };
+$('#facets').innerHTML = D.facets.map((f, i) => `
+  <section class="band facet${i % 2 ? ' flip' : ''}" style="--fc:${FC[f.key]}" aria-labelledby="f-${f.key}">
+    <div class="wrap fgrid">
+      <div class="ftext">
+        <div class="fhead"><span class="fico">${ICON[f.key]}</span><h2 id="f-${f.key}">${esc(f.name)}</h2></div>
+        <p class="fdesc">${esc(f.desc)}</p>
+        <ul>${f.points.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
+        ${f.quotes.map(q => `<blockquote class="quote">${qhtml(q)}</blockquote>`).join('')}
+      </div>
+      <div class="photos n${f.photos.length}">${f.photos.map(phBtn).join('')}</div>
+    </div>
+  </section>`).join('');
+
+/* ---------- 燈箱 ---------- */
+let lbIndex = 0, lastFocus = null;
+const lb = $('#lb');
+const showLb = i => { lbIndex = (i + D.photos.length) % D.photos.length; const p = D.photos[lbIndex]; $('#lbImg').src = p.file; $('#lbImg').alt = p.alt; $('#lbCap').textContent = p.cap; };
+const openLb = i => { lastFocus = document.activeElement; showLb(i); lb.hidden = false; $('#lbClose').focus(); if (window.lenis) window.lenis.stop(); };
+const closeLb = () => { lb.hidden = true; if (window.lenis) window.lenis.start(); if (lastFocus) lastFocus.focus(); };
+document.addEventListener('click', e => { const b = e.target.closest('.ph'); if (b) openLb(Number(b.dataset.i)); });
+$('#lbPrev').addEventListener('click', () => showLb(lbIndex - 1));
+$('#lbNext').addEventListener('click', () => showLb(lbIndex + 1));
+$('#lbClose').addEventListener('click', closeLb);
+lb.addEventListener('click', e => { if (e.target === lb) closeLb(); });
+document.addEventListener('keydown', e => {
+  if (lb.hidden) return;
+  if (e.key === 'Escape') closeLb(); else if (e.key === 'ArrowLeft') showLb(lbIndex - 1); else if (e.key === 'ArrowRight') showLb(lbIndex + 1);
+});
+
+/* ---------- 活動滿意度 ---------- */
+const S = D.survey;
+$('#svFind').textContent = `整體滿意度 ${f2(S.overall.mean)}／5，填答者全數認同納入例行課程`;
+$('#svSub').textContent = `三梯次共 ${S.responses} 份問卷（學員填答率 ${pct(S.learnerResp / S.learners)}，${S.learnerResp}/${S.learners}）。5 分量表，同意以上＝選 4 或 5 分。`;
+const kpi = (b, unit, label, em, c) => `<div class="kpi" style="--kc:${c}"><b>${esc(b)}<small>${esc(unit)}</small></b><span>${esc(label)}</span><em>${esc(em)}</em></div>`;
+$('#kpis').innerHTML = [
+  kpi(S.regTotal, '人', '報名參加', `學員 ${S.learners}、長官及工作人員 ${S.staff}`, 'var(--brick)'),
+  kpi(S.responses, '份', '活動滿意度問卷', `第一 ${D.sessions[0].resp}・第二 ${D.sessions[1].resp}・第三梯次 ${D.sessions[2].resp}`, 'var(--teal)'),
+  kpi(f2(S.overall.mean), '/ 5', '整體滿意度', `同意以上 ${pct(S.overall.agree)}`, 'var(--green)'),
+  kpi(pct(S.course.agree), '', '認同納入例行課程', `平均 ${f2(S.course.mean)} / 5`, 'var(--gold)'),
+  kpi(S.social, '份', '手拉旗社群分享', '上傳截圖領取小禮物', 'var(--brick)')
+].join('');
+const dot = (m, k) => `<i style="left:${((m - 4) * 100).toFixed(1)}%" title="${esc(D.sessions[k].key)} ${f2(m)}">${'一二三'[k]}</i>`;
+const dots = arr => `<div class="srows">${arr.map((m, k) => `<div class="srow"><span>${esc(D.sessions[k].key)}</span><span class="t"><i style="width:${(m / 5 * 100).toFixed(1)}%"></i></span><b>${f2(m)}</b></div>`).join('')}</div>`;
+$('#fov').innerHTML = S.facets.map(f => `<div class="fcard" style="--fc:${FC[f.key]}">
+  <h3><span class="fico">${ICON[f.key]}</span>${esc(f.name)}</h3>
+  <p class="big">${f2(f.mean)}<small>/ 5　同意以上 ${pct(f.agree)}</small></p>
+  ${dots(f.bySession)}</div>`).join('');
+const SEG = [['非常同意', 4, 1], ['同意', 3, .55], ['普通', 2, 0]];
+$('#qlegend').innerHTML = SEG.map(([n, , o]) => `<span><i style="background:${o ? `color-mix(in srgb,var(--brick) ${o * 100}%,var(--chip))` : 'var(--grey)'}"></i>${n}</span>`).join('');
+$('#qgroups').innerHTML = S.groups.map(g => `<div class="qgroup" style="--fc:${FC[g.key]}"><h3>${esc(g.name)}</h3>${g.questions.map(q => {
+  const n = q.dist.reduce((a, b) => a + b, 0);
+  const segs = SEG.map(([name, idx, o]) => { const w = q.dist[idx] / n; if (!w) return ''; const bg = o ? `color-mix(in srgb,var(--fc) ${o * 100}%,var(--chip))` : 'var(--grey)'; return `<span style="width:${(w * 100).toFixed(2)}%;background:${bg}" title="${name} ${q.dist[idx]} 人">${w >= .09 ? pct(w) : ''}</span>`; }).join('');
+  return `<div class="qrow"><div class="ql">${esc(q.label)}<small>${esc(q.text)}</small></div><div class="bar">${segs}</div><div class="m">${f2(q.mean)}</div></div>`;
+}).join('')}</div>`).join('');
+const IDC = ['var(--brick)', 'var(--teal)', 'var(--green)', 'var(--gold)', 'var(--grey)'];
+$('#clegend').innerHTML = D.identities.map((n, i) => `<span><i style="background:${IDC[i]}"></i>${esc(n)}</span>`).join('');
+const maxReg = Math.max(...D.sessions.map(s => s.reg));
+$('#comp').innerHTML = D.sessions.map(s => `<div class="qrow"><div class="ql">${esc(s.key)}<small>${esc(s.short)}</small></div><div class="bar" style="width:${(s.reg / maxReg * 100).toFixed(1)}%">${D.identities.map((n, i) => s.comp[n] ? `<span style="width:${(s.comp[n] / s.reg * 100).toFixed(2)}%;background:${IDC[i]}" title="${esc(n)} ${s.comp[n]} 人">${s.comp[n] >= 2 ? s.comp[n] : ''}</span>` : '').join('')}</div><div class="m">${s.reg} 人</div></div>`).join('');
+$('#themeSub').textContent = `${S.suggestTotal} 則「其他建議或回饋」中，依內容歸納出以下主題（一則可歸入多個主題）。`;
+$('#themes').innerHTML = S.themes.map(t => `<div class="theme"><b>${t.count}<small>則</small></b><h3>${esc(t.name)}</h3><p>${esc(t.desc)}</p></div>`).join('');
+$('#method').textContent = `說明：問卷為 5 分量表（1＝非常不同意，5＝非常同意），${S.responses} 份皆完成 11 題；報名人數不代表實際出席人數。引言皆為學員原文節錄（⋯⋯為省略處），只標示梯次與身分。`;
+
+/* ---------- 頁籤（#gallery／#survey） ---------- */
+const views = ['gallery', 'survey'];
+const showView = v => {
+  if (!views.includes(v)) v = 'gallery';
+  views.forEach(n => { $('#' + n).hidden = n !== v; $('#tab-' + n).setAttribute('aria-selected', String(n === v)); });
+  if (window.ScrollTrigger) requestAnimationFrame(() => ScrollTrigger.refresh());
+};
+document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => {
+  const v = b.dataset.v;
+  if (location.hash !== '#' + v) history.replaceState(null, '', '#' + v);
+  showView(v);
+  const top = $('main').getBoundingClientRect().top + window.scrollY - 64;
+  if (window.scrollY > top) { if (window.lenis) window.lenis.scrollTo(top, { immediate: true }); else window.scrollTo(0, top); }
+}));
+window.addEventListener('hashchange', () => showView(location.hash.slice(1)));
+showView(location.hash.slice(1));
+
+/* ---------- 平滑捲動與捲動動畫（Lenis＋GSAP ScrollTrigger） ---------- */
+if (window.gsap && window.ScrollTrigger) {
+  gsap.registerPlugin(ScrollTrigger);
+  if (!reduce && window.Lenis) {
+    const lenis = new Lenis({ lerp: 0.1 });
+    window.lenis = lenis;
+    lenis.on('scroll', ScrollTrigger.update);
+    gsap.ticker.add(t => lenis.raf(t * 1000));
+    gsap.ticker.lagSmoothing(0);
+  }
+  if (!reduce) {
+    gsap.utils.toArray('.ph img').forEach(img => gsap.fromTo(img, { yPercent: -6 }, { yPercent: 6, ease: 'none', scrollTrigger: { trigger: img.parentElement, start: 'top bottom', end: 'bottom top', scrub: true } }));
+    gsap.utils.toArray('.stops li').forEach((li, i) => gsap.fromTo(li, { x: -10 }, { x: 0, ease: 'none', scrollTrigger: { trigger: li, start: 'top 95%', end: 'top 70%', scrub: true } }));
+  }
+}
+
+/* ---------- 首屏 3D（Three.js）：燕尾脊廟宇、燈籠、360° 照片環 ---------- */
+const hero = $('.hero'), canvas = $('#scene');
+const fallback = () => { document.documentElement.classList.add('no3d'); $('#heroFallback').innerHTML = D.photos.slice(0, 6).map(p => `<img src="${esc(p.file)}" alt="">`).join(''); };
+let ring = null;
+try {
+  if (!window.THREE) throw new Error('no three');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.Fog(0x6a3d4a, 15, 36);
+  const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
+  scene.add(new THREE.HemisphereLight(0xffd9a8, 0x2a1830, 0.95));
+  const sun = new THREE.DirectionalLight(0xffb86b, 0.9); sun.position.set(-6, 3, 5); scene.add(sun);
+
+  // 紅磚地面
+  const bc = document.createElement('canvas'); bc.width = 256; bc.height = 256; const bx = bc.getContext('2d');
+  bx.fillStyle = '#7a3324'; bx.fillRect(0, 0, 256, 256);
+  for (let y = 0; y < 8; y++) for (let x = 0; x < 5; x++) { bx.fillStyle = ['#9a412c', '#8c3b28', '#a54a32'][(x + y) % 3]; bx.fillRect(x * 56 + (y % 2) * 28 - 28 + 2, y * 32 + 2, 52, 28); }
+  const btex = new THREE.CanvasTexture(bc); btex.wrapS = btex.wrapT = THREE.RepeatWrapping; btex.repeat.set(10, 10);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ map: btex, roughness: 0.95 }));
+  ground.rotation.x = -Math.PI / 2; ground.position.y = -2.2; scene.add(ground);
+
+  // 廟宇：紅牆、屋頂、燕尾脊
+  const temple = new THREE.Group();
+  const red = new THREE.MeshStandardMaterial({ color: 0x8a2a1c, roughness: 0.8 });
+  const roofM = new THREE.MeshStandardMaterial({ color: 0x4f1912, roughness: 0.6 });
+  const goldM = new THREE.MeshStandardMaterial({ color: 0xe0b24f, roughness: 0.35, metalness: 0.4, emissive: 0x3a2400 });
+  const wall = new THREE.Mesh(new THREE.BoxGeometry(5.2, 1.9, 1.4), red); wall.position.y = -0.95; temple.add(wall);
+  const door = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.5), new THREE.MeshStandardMaterial({ color: 0x3a1a12 })); door.position.set(0, -1.15, 0.71); temple.add(door);
+  [-1.9, 1.9].forEach(x => { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 1.9, 16), new THREE.MeshStandardMaterial({ color: 0xcfc3ad })); c.position.set(x, -0.95, 0.8); temple.add(c); });
+  const sh = new THREE.Shape();
+  sh.moveTo(-4.1, 0.25); sh.quadraticCurveTo(-3.2, -0.05, -2.5, 0.5); sh.quadraticCurveTo(-1.95, 1.0, -1.8, 1.35);
+  sh.lineTo(1.8, 1.35); sh.quadraticCurveTo(1.95, 1.0, 2.5, 0.5); sh.quadraticCurveTo(3.2, -0.05, 4.1, 0.25); sh.lineTo(3.9, -0.1); sh.lineTo(-3.9, -0.1); sh.lineTo(-4.1, 0.25);
+  const roofG = new THREE.ExtrudeGeometry(sh, { depth: 1.7, bevelEnabled: false }); roofG.translate(0, 0, -0.85);
+  const roof = new THREE.Mesh(roofG, roofM); temple.add(roof);
+  const tube = pts => new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))), 48, 0.07, 8), goldM);
+  temple.add(tube([[-2.7, 2.15, 0], [-2.3, 1.62, 0], [-1.6, 1.42, 0], [0, 1.4, 0], [1.6, 1.42, 0], [2.3, 1.62, 0], [2.7, 2.15, 0]]));
+  [-1, 1].forEach(sx => { temple.add(tube([[2.3 * sx, 1.62, 0], [2.62 * sx, 1.95, 0.12], [2.9 * sx, 2.25, 0.2]])); temple.add(tube([[2.3 * sx, 1.62, 0], [2.62 * sx, 1.95, -0.12], [2.9 * sx, 2.25, -0.2]])); });
+  const pearl = new THREE.Mesh(new THREE.SphereGeometry(0.17, 20, 16), goldM); pearl.position.set(0, 1.72, 0); temple.add(pearl);
+  temple.add(tube([[-4.1, 0.25, 0.86], [-3.2, -0.05, 0.86], [-2.5, 0.5, 0.86]])); temple.add(tube([[4.1, 0.25, 0.86], [3.2, -0.05, 0.86], [2.5, 0.5, 0.86]]));
+  scene.add(temple);
+
+  // 燈籠串
+  const glowC = document.createElement('canvas'); glowC.width = glowC.height = 128; const gx = glowC.getContext('2d');
+  const gr = gx.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,170,90,.85)'); gr.addColorStop(1, 'rgba(255,120,60,0)'); gx.fillStyle = gr; gx.fillRect(0, 0, 128, 128);
+  const glowT = new THREE.CanvasTexture(glowC);
+  const lanternG = new THREE.LatheGeometry([[0, -0.5], [0.24, -0.46], [0.4, -0.28], [0.46, 0], [0.4, 0.28], [0.24, 0.46], [0, 0.5]].map(p => new THREE.Vector2(p[0], p[1])), 24);
+  const lanternM = new THREE.MeshStandardMaterial({ color: 0xd8321f, emissive: 0xff3b1a, emissiveIntensity: 0.85, roughness: 0.6 });
+  const lanterns = [];
+  const mkLantern = (x, y, z, s) => {
+    const g = new THREE.Group(); g.position.set(x, y, z);
+    const body = new THREE.Group(); body.position.y = -0.9 * s; g.add(body);
+    const m = new THREE.Mesh(lanternG, lanternM); m.scale.setScalar(s); body.add(m);
+    [-0.5, 0.5].forEach(yy => { const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.17 * s, 0.17 * s, 0.1 * s, 16), goldM); cap.position.y = yy * s; body.add(cap); });
+    const tas = new THREE.Mesh(new THREE.CylinderGeometry(0.03 * s, 0.05 * s, 0.4 * s, 8), goldM); tas.position.y = -0.75 * s; body.add(tas);
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowT, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); glow.scale.setScalar(2.6 * s); body.add(glow);
+    const str = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, -0.9 * s + 0.5 * s, 0)]), new THREE.LineBasicMaterial({ color: 0x2b1a14 }));
+    g.add(str); scene.add(g); lanterns.push({ g, ph: Math.random() * 6, sp: 0.6 + Math.random() * 0.5 });
+  };
+  [[-5.4, 3.4, -2, 0.75], [-3.6, 3.1, -1, 0.8], [-1.9, 3.3, -3, 0.7], [0.1, 3.05, -1.5, 0.78], [2.2, 3.35, -3.5, 0.7], [4.3, 3.1, -2, 0.82], [6.2, 3.3, -3, 0.75]].forEach(a => mkLantern(...a));
+  const warm = new THREE.PointLight(0xff7a3c, 1.2, 9); warm.position.set(0, 2.2, 1); scene.add(warm);
+
+  // 飄升的香火微光
+  const N = 140, pos = new Float32Array(N * 3), spd = new Float32Array(N);
+  for (let i = 0; i < N; i++) { pos[i * 3] = (Math.random() - 0.5) * 16; pos[i * 3 + 1] = Math.random() * 7 - 2; pos[i * 3 + 2] = (Math.random() - 0.5) * 8 - 1; spd[i] = 0.15 + Math.random() * 0.35; }
+  const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const embers = new THREE.Points(pg, new THREE.PointsMaterial({ color: 0xffc27a, size: 0.06, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending }));
+  scene.add(embers);
+
+  // 360° 照片環
+  ring = new THREE.Group(); scene.add(ring);
+  const loader = new THREE.TextureLoader();
+  const cards = D.photos.map((p, i) => {
+    const a = i / D.photos.length * Math.PI * 2;
+    const g = new THREE.Group(); g.userData = { i, a };
+    const frame = new THREE.Mesh(new THREE.PlaneGeometry(1.62, 1.24), new THREE.MeshBasicMaterial({ color: 0xe8c472, transparent: true, side: THREE.DoubleSide }));
+    const tex = loader.load(p.tex); tex.encoding = THREE.sRGBEncoding; tex.anisotropy = 4;
+    const pic = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.125), new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide }));
+    pic.position.z = 0.01; g.add(frame); g.add(pic); ring.add(g);
+    return { g, frame, pic };
+  });
+  let R = 3.1;
+  const layoutRing = () => cards.forEach(c => { const a = c.g.userData.a; c.g.position.set(Math.sin(a) * R, 0, Math.cos(a) * R); c.g.rotation.y = a; });
+
+  let narrow = false;
+  const resize = () => {
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    if (!w || !h) return;
+    renderer.setSize(w, h, false); camera.aspect = w / h;
+    narrow = w < 760;
+    if (narrow) { R = 2.5; ring.position.set(0, 0.05, 0); camera.position.set(0, 1.0, 8.4); temple.position.set(0, -1.0, -7.5); temple.scale.setScalar(1.05); }
+    else { R = 2.7; ring.position.set(3.1, 0.15, 0); camera.position.set(0, 1.0, 9.6); temple.position.set(3.5, -0.45, -8.5); temple.scale.setScalar(1.05); }
+    layoutRing(); camera.lookAt(narrow ? 0 : 0.9, 0.3, 0); camera.updateProjectionMatrix();
+  };
+  const ro = new ResizeObserver(resize); ro.observe(canvas); resize();
+
+  // 拖曳、慣性、點選
+  let spin = 0, vel = 0, drag = null, scrollSpin = 0, tiltX = 0, tiltY = 0;
+  const ray = new THREE.Raycaster(), mv = new THREE.Vector2();
+  canvas.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, s: spin, moved: false, t: performance.now() }; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener('pointermove', e => {
+    const r = canvas.getBoundingClientRect(); tiltX = ((e.clientX - r.left) / r.width - 0.5); tiltY = ((e.clientY - r.top) / r.height - 0.5);
+    if (!drag) return; const dx = e.clientX - drag.x; if (Math.abs(dx) > 4) drag.moved = true;
+    const ns = drag.s + dx * 0.008; vel = ns - spin; spin = ns;
+  });
+  const up = e => {
+    if (!drag) return;
+    if (!drag.moved) {
+      const r = canvas.getBoundingClientRect(); mv.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+      ray.setFromCamera(mv, camera);
+      const hit = ray.intersectObjects(cards.map(c => c.pic))[0];
+      if (hit) openLb(cards.find(c => c.pic === hit.object).g.userData.i);
+    }
+    drag = null;
+  };
+  canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', () => { drag = null; });
+
+  if (window.gsap && window.ScrollTrigger && !reduce) {
+    ScrollTrigger.create({ trigger: hero, start: 'top top', end: 'bottom top', scrub: true, onUpdate: s => { scrollSpin = s.progress * Math.PI * 1.2; } });
+  }
+
+  // 每格：自轉、燈籠搖曳、最前方照片的說明
+  let visible = true, last = performance.now(), frontI = -1;
+  const io = new IntersectionObserver(es => { visible = es[0].isIntersecting; }); io.observe(hero);
+  const cap = $('#ringCap'), wp = new THREE.Vector3();
+  const tick = now => {
+    requestAnimationFrame(tick);
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (!visible || document.hidden) return;
+    const t = now / 1000;
+    if (!drag) { spin += vel; vel *= 0.94; if (!reduce) spin += dt * 0.12; }
+    ring.rotation.y = spin + scrollSpin; ring.rotation.x = 0.1 + tiltY * 0.08;
+    let best = -1e9;
+    cards.forEach(c => { c.g.getWorldPosition(wp); const z = wp.z - ring.position.z; const k = (z / R + 1) / 2; c.pic.material.opacity = 0.45 + 0.55 * k; c.frame.material.opacity = 0.35 + 0.65 * k; if (z > best) { best = z; frontI = c.g.userData.i; } });
+    const p = D.photos[frontI]; if (p && cap.textContent !== p.cap) cap.textContent = p.cap;
+    if (!reduce) {
+      lanterns.forEach(l => { l.g.rotation.z = Math.sin(t * l.sp + l.ph) * 0.07; l.g.rotation.x = Math.cos(t * l.sp * 0.8 + l.ph) * 0.04; });
+      const arr = pg.attributes.position.array; for (let i = 0; i < N; i++) { arr[i * 3 + 1] += spd[i] * dt; arr[i * 3] += Math.sin(t + i) * 0.002; if (arr[i * 3 + 1] > 5.5) arr[i * 3 + 1] = -2; } pg.attributes.position.needsUpdate = true;
+      camera.position.x += ((narrow ? 0 : tiltX * 0.6) - camera.position.x) * 0.05;
+      camera.lookAt(narrow ? 0 : 0.9, 0.3, 0);
+    }
+    renderer.render(scene, camera);
+  };
+  requestAnimationFrame(tick);
+} catch (err) { console.warn('3D 場景無法建立：', err); fallback(); }
+
+/* ---------- 擲筊（Three.js＋cannon-es 物理） ---------- */
+const jc = $('#jiaoCanvas'), btn = $('#jThrow');
+const pool = D.jiaoPool.slice();
+for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+let pi = 0;
+const showQuote = () => { const q = pool[pi++ % pool.length]; $('#jQuote').innerHTML = qhtml(q); };
+const RES = { holy: ['聖筊', '一平一凸，神明應允。'], laugh: ['笑筊', '兩面皆平，神明笑一笑，請再擲一次。'], yin: ['陰筊', '兩面皆凸，請靜下心再擲一次。'], edge: ['立筊', '筊杯立起來了，十分難得，請再擲一次。'] };
+const verdict = k => { $('#jVerdict').textContent = RES[k][0]; $('#jWhy').textContent = RES[k][1]; if (k === 'holy') showQuote(); };
+showQuote();
+try {
+  if (!window.THREE) throw new Error('no three');
+  const r2 = new THREE.WebGLRenderer({ canvas: jc, antialias: true, alpha: true }); r2.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); r2.outputEncoding = THREE.sRGBEncoding;
+  const s2 = new THREE.Scene(), cam = new THREE.PerspectiveCamera(34, 4 / 3, 0.1, 50); cam.position.set(0, 5.6, 4.6); cam.lookAt(0, 0, 0.15);
+  s2.add(new THREE.HemisphereLight(0xffe2c0, 0x3a1210, 0.55)); const kl = new THREE.DirectionalLight(0xffd29a, 0.95); kl.position.set(-3, 8, 4); s2.add(kl);
+  const wc = document.createElement('canvas'); wc.width = wc.height = 256; const wx = wc.getContext('2d');
+  wx.fillStyle = '#4a2213'; wx.fillRect(0, 0, 256, 256); for (let i = 0; i < 40; i++) { wx.strokeStyle = i % 2 ? 'rgba(0,0,0,.18)' : 'rgba(255,200,150,.06)'; wx.lineWidth = 1 + (i % 3); wx.beginPath(); wx.moveTo(0, i * 6.4 + Math.sin(i) * 3); wx.bezierCurveTo(90, i * 6.4 + 6, 170, i * 6.4 - 6, 256, i * 6.4 + Math.cos(i) * 3); wx.stroke(); }
+  const wtex = new THREE.CanvasTexture(wc); wtex.wrapS = wtex.wrapT = THREE.RepeatWrapping; wtex.repeat.set(3, 3);
+  const table = new THREE.Mesh(new THREE.PlaneGeometry(16, 12), new THREE.MeshStandardMaterial({ map: wtex, roughness: 0.85 })); table.rotation.x = -Math.PI / 2; s2.add(table);
+  const cc = document.createElement('canvas'); cc.width = 512; cc.height = 352; const cx = cc.getContext('2d');
+  cx.fillStyle = '#a3241a'; cx.fillRect(0, 0, 512, 352); cx.strokeStyle = '#e0b24f'; cx.lineWidth = 10; cx.strokeRect(14, 14, 484, 324); cx.lineWidth = 3; cx.strokeRect(32, 32, 448, 288);
+  const cloth = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 4.4), new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(cc), roughness: 0.95 })); cloth.rotation.x = -Math.PI / 2; cloth.position.y = 0.002; s2.add(cloth);
+  const H = 0.44, A = 1.15, B = 0.52;
+  const mkBlock = () => {
+    const g = new THREE.Group();
+    const dome = new THREE.SphereGeometry(1, 40, 18, 0, Math.PI * 2, 0, Math.PI / 2); dome.scale(A, H, B); dome.translate(0, -H / 2, 0);
+    const flat = new THREE.CircleGeometry(1, 40); flat.rotateX(Math.PI / 2); flat.scale(A, 1, B); flat.translate(0, -H / 2, 0);
+    g.add(new THREE.Mesh(dome, new THREE.MeshStandardMaterial({ color: 0xe0301c, roughness: 0.32, emissive: 0x3a0500 })));
+    g.add(new THREE.Mesh(flat, new THREE.MeshStandardMaterial({ color: 0xf2c896, roughness: 0.7, side: THREE.DoubleSide })));
+    s2.add(g); return g;
+  };
+  const blocks = [mkBlock(), mkBlock()];
+  // 靜止時：擺成聖筊（左凸面朝上、右平面朝上）
+  blocks[0].position.set(-1.1, H / 2, 0.2); blocks[0].rotation.set(0, 0.35, 0);
+  blocks[1].position.set(1.1, H / 2, 0.0); blocks[1].rotation.set(Math.PI, -0.3, 0);
+  const sizeJ = () => { const w = jc.clientWidth, h = jc.clientHeight; if (!w || !h) return; r2.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); r2.render(s2, cam); };
+  const roJ = new ResizeObserver(sizeJ); roJ.observe(jc); sizeJ();
+
+  let C = null, world = null, bodies = null;
+  const loadPhysics = () => C ? Promise.resolve(C) : import('https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js').then(m => {
+    C = m; world = new C.World({ gravity: new C.Vec3(0, -16, 0) }); world.allowSleep = true;
+    const mat = new C.Material('m'); world.addContactMaterial(new C.ContactMaterial(mat, mat, { friction: 0.35, restitution: 0.32 }));
+    const plane = (pos, axis, ang) => { const b = new C.Body({ mass: 0, material: mat, shape: new C.Plane() }); b.position.set(...pos); b.quaternion.setFromAxisAngle(new C.Vec3(...axis), ang); world.addBody(b); };
+    plane([0, 0, 0], [1, 0, 0], -Math.PI / 2); plane([-3.0, 0, 0], [0, 1, 0], Math.PI / 2); plane([3.0, 0, 0], [0, 1, 0], -Math.PI / 2); plane([0, 0, -1.9], [0, 1, 0], 0); plane([0, 0, 2.0], [0, 1, 0], Math.PI);
+    bodies = blocks.map(() => { const b = new C.Body({ mass: 0.3, material: mat, shape: new C.Box(new C.Vec3(A * 0.92, H / 2, B * 0.92)), linearDamping: 0.12, angularDamping: 0.18, sleepSpeedLimit: 0.12, sleepTimeLimit: 0.4 }); world.addBody(b); return b; });
+    return C;
+  });
+  const classify = q => {
+    const upY = q.vmult ? q.vmult(new C.Vec3(0, 1, 0)).y : new THREE.Vector3(0, 1, 0).applyQuaternion(q).y;
+    return upY > 0.5 ? 'dome' : upY < -0.5 ? 'flat' : 'edge';
+  };
+  const judge = faces => faces.includes('edge') ? 'edge' : faces[0] !== faces[1] ? 'holy' : faces[0] === 'flat' ? 'laugh' : 'yin';
+  const physicsThrow = () => new Promise(done => {
+    bodies.forEach((b, i) => {
+      b.wakeUp(); b.position.set(i ? 0.9 : -0.9, 2.6 + Math.random(), 1.3); b.velocity.set((Math.random() - 0.5) * 2.4, 1 + Math.random() * 2, -1.8 - Math.random() * 1.6);
+      b.angularVelocity.set((Math.random() - 0.5) * 22, (Math.random() - 0.5) * 10, (Math.random() - 0.5) * 22);
+      b.quaternion.setFromEuler(Math.random() * 6, Math.random() * 6, Math.random() * 6);
+    });
+    let lastT = performance.now(), still = 0; const t0 = lastT;
+    const step = now => {
+      const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+      world.step(1 / 60, dt, 4);
+      bodies.forEach((b, i) => { blocks[i].position.copy(b.position); blocks[i].quaternion.copy(b.quaternion); });
+      r2.render(s2, cam);
+      const calm = bodies.every(b => b.velocity.length() < 0.06 && b.angularVelocity.length() < 0.08);
+      still = calm ? still + 1 : 0;
+      if (still > 24 || now - t0 > 6000) done(judge(bodies.map(b => classify(b.quaternion)))); else requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  });
+  // 物理函式庫載入失敗時：以 GSAP 動畫擲出，結果依傳統機率（聖 1/2、笑 1/4、陰 1/4）
+  const animThrow = () => new Promise(done => {
+    const r = Math.random(), k = r < 0.5 ? 'holy' : r < 0.75 ? 'laugh' : 'yin';
+    const ups = k === 'holy' ? [0, Math.PI] : k === 'laugh' ? [Math.PI, Math.PI] : [0, 0];
+    const tl = gsap.timeline({ onUpdate: () => r2.render(s2, cam), onComplete: () => done(k) });
+    blocks.forEach((b, i) => {
+      tl.fromTo(b.position, { x: i ? 0.8 : -0.8, y: 3.2, z: 1.8 }, { x: (i ? 0.9 : -0.9) + (Math.random() - 0.5) * 0.6, y: H / 2, z: (Math.random() - 0.5) * 0.8, duration: 0.9, ease: 'bounce.out' }, 0);
+      tl.fromTo(b.rotation, { x: Math.random() * 6, y: 0, z: Math.random() * 6 }, { x: ups[i] + Math.PI * 4, y: (Math.random() - 0.5) * 1.2, z: 0, duration: 0.9, ease: 'power2.out' }, 0);
+    });
+  });
+  btn.addEventListener('click', async () => {
+    btn.disabled = true; $('#jVerdict').textContent = '擲筊中⋯⋯'; $('#jWhy').textContent = '';
+    let k;
+    try { await loadPhysics(); k = reduce ? await animThrow() : await physicsThrow(); }
+    catch (e) { console.warn('物理模擬無法載入，改用動畫：', e); k = window.gsap ? await animThrow() : 'holy'; }
+    verdict(k); btn.disabled = false;
+  });
+} catch (err) {
+  console.warn('擲筊場景無法建立：', err); $('#jiaoCanvas').closest('.jfig').hidden = true;
+  btn.addEventListener('click', () => { const r = Math.random(); verdict(r < 0.5 ? 'holy' : r < 0.75 ? 'laugh' : 'yin'); });
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+{
+  "name": "results-site",
+  "private": true,
+  "description": "建置 results/（三梯次活動成果網頁）：讀取匯出的報名試算表與照片，產生 index.html 與縮圖",
+  "dependencies": {
+    "sharp": "0.33.5"
+  }
+}
