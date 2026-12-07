@@ -150,7 +150,9 @@ button{font:inherit;cursor:pointer}
 .legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--soft);margin:18px 0 6px}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 .qgroup{margin-top:26px}
-.qgroup h3{font-size:20px;color:var(--fc);margin-bottom:8px}
+.qgroup h3{font-size:20px;color:var(--fc);margin:0}
+.qhead{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 18px;margin-bottom:8px}
+.qhead .legend{margin:0}
 .qrow{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) 3.6em;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
 .qrow .ql{font-size:15px}
 .qrow .ql small{display:block;color:var(--soft);font-size:13px}
@@ -274,8 +276,7 @@ footer p{margin:4px 0}
   <section class="band sv">
     <div class="wrap">
       <h2>11 題的回答分布</h2>
-      <p class="sub">每列是一題，色塊為選「非常同意」「同意」「普通」的比例；右側為平均分數。沒有人選「不同意」或「非常不同意」。</p>
-      <div class="legend" id="qlegend"></div>
+      <p class="sub">每列是一題，色塊為選「非常同意」「同意」「普通」的比例，顏色依面向區分；右側為平均分數。沒有人選「不同意」或「非常不同意」。</p>
       <div id="qgroups"></div>
     </div>
   </section>
@@ -386,10 +387,12 @@ $('#fov').innerHTML = S.facets.map(f => `<div class="fcard" style="--fc:${FC[f.k
   <p class="big">${f2(f.mean)}<small>/ 5　同意以上 ${pct(f.agree)}</small></p>
   ${dots(f.bySession)}</div>`).join('');
 const SEG = [['非常同意', 4, 1], ['同意', 3, .55], ['普通', 2, 0]];
-$('#qlegend').innerHTML = SEG.map(([n, , o]) => `<span><i style="background:${o ? `color-mix(in srgb,var(--brick) ${o * 100}%,var(--chip))` : 'var(--grey)'}"></i>${n}</span>`).join('');
-$('#qgroups').innerHTML = S.groups.map(g => `<div class="qgroup" style="--fc:${FC[g.key]}"><h3>${esc(g.name)}</h3>${g.questions.map(q => {
+// 色塊顏色跟著各面向（--fc），所以每組各自附上同色的圖例
+const segBg = o => o ? `color-mix(in srgb,var(--fc) ${o * 100}%,var(--chip))` : 'var(--grey)';
+const qlegend = `<div class="legend">${SEG.map(([n, , o]) => `<span><i style="background:${segBg(o)}"></i>${n}</span>`).join('')}</div>`;
+$('#qgroups').innerHTML = S.groups.map(g => `<div class="qgroup" style="--fc:${FC[g.key]}"><div class="qhead"><h3>${esc(g.name)}</h3>${qlegend}</div>${g.questions.map(q => {
   const n = q.dist.reduce((a, b) => a + b, 0);
-  const segs = SEG.map(([name, idx, o]) => { const w = q.dist[idx] / n; if (!w) return ''; const bg = o ? `color-mix(in srgb,var(--fc) ${o * 100}%,var(--chip))` : 'var(--grey)'; return `<span style="width:${(w * 100).toFixed(2)}%;background:${bg}" title="${name} ${q.dist[idx]} 人">${w >= .09 ? pct(w) : ''}</span>`; }).join('');
+  const segs = SEG.map(([name, idx, o]) => { const w = q.dist[idx] / n; if (!w) return ''; const bg = segBg(o); return `<span style="width:${(w * 100).toFixed(2)}%;background:${bg}" title="${name} ${q.dist[idx]} 人">${w >= .09 ? pct(w) : ''}</span>`; }).join('');
   return `<div class="qrow"><div class="ql">${esc(q.label)}<small>${esc(q.text)}</small></div><div class="bar">${segs}</div><div class="m">${f2(q.mean)}</div></div>`;
 }).join('')}</div>`).join('');
 const IDC = ['var(--brick)', 'var(--teal)', 'var(--green)', 'var(--gold)', 'var(--grey)'];
