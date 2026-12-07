@@ -300,7 +300,6 @@ footer p{margin:4px 0}
 
 <footer>
   <p>奇美醫院教學部｜聯絡窗口：林盟淦 教學行政管理員｜06-281-2811 分機 57440｜910632@chimei.org.tw</p>
-  <p>資料來源：三梯次活動報名資料與活動滿意度調查（115 年 10–11 月）；照片為三梯次活動紀錄。</p>
 </footer>
 
 <div class="lb" id="lb" hidden role="dialog" aria-modal="true" aria-label="照片">
@@ -371,7 +370,7 @@ document.addEventListener('keydown', e => {
 /* ---------- 活動滿意度 ---------- */
 const S = D.survey;
 $('#svFind').textContent = `整體滿意度 ${f2(S.overall.mean)}／5，填答者全數認同納入例行課程`;
-$('#svSub').textContent = `三梯次共 ${S.responses} 份問卷（學員填答率 ${pct(S.learnerResp / S.learners)}，${S.learnerResp}/${S.learners}）。5 分量表，同意以上＝選 4 或 5 分。`;
+$('#svSub').textContent = `三梯次共 ${S.responses} 份問卷。5 分量表，同意以上＝選 4 或 5 分。`;
 const kpi = (b, unit, label, em, c) => `<div class="kpi" style="--kc:${c}"><b>${esc(b)}<small>${esc(unit)}</small></b><span>${esc(label)}</span><em>${esc(em)}</em></div>`;
 $('#kpis').innerHTML = [
   kpi(S.regTotal, '人', '報名參加', `學員 ${S.learners}、長官及工作人員 ${S.staff}`, 'var(--brick)'),
@@ -399,7 +398,7 @@ const maxReg = Math.max(...D.sessions.map(s => s.reg));
 $('#comp').innerHTML = D.sessions.map(s => `<div class="qrow"><div class="ql">${esc(s.key)}<small>${esc(s.short)}</small></div><div class="bar" style="width:${(s.reg / maxReg * 100).toFixed(1)}%">${D.identities.map((n, i) => s.comp[n] ? `<span style="width:${(s.comp[n] / s.reg * 100).toFixed(2)}%;background:${IDC[i]}" title="${esc(n)} ${s.comp[n]} 人">${s.comp[n] >= 2 ? s.comp[n] : ''}</span>` : '').join('')}</div><div class="m">${s.reg} 人</div></div>`).join('');
 $('#themeSub').textContent = `${S.suggestTotal} 則「其他建議或回饋」中，依內容歸納出以下主題（一則可歸入多個主題）。`;
 $('#themes').innerHTML = S.themes.map(t => `<div class="theme"><b>${t.count}<small>則</small></b><h3>${esc(t.name)}</h3><p>${esc(t.desc)}</p></div>`).join('');
-$('#method').textContent = `說明：問卷為 5 分量表（1＝非常不同意，5＝非常同意），${S.responses} 份皆完成 11 題；報名人數不代表實際出席人數。引言皆為學員原文節錄（⋯⋯為省略處），只標示梯次與身分。`;
+$('#method').textContent = `說明：問卷為 5 分量表（1＝非常不同意，5＝非常同意），${S.responses} 份皆完成 11 題。引言皆為學員原文節錄（⋯⋯為省略處），只標示梯次與身分。`;
 
 /* ---------- 頁籤（#gallery／#survey） ---------- */
 const views = ['gallery', 'survey'];
@@ -587,7 +586,7 @@ const pool = D.jiaoPool.slice();
 for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
 let pi = 0;
 const showQuote = () => { const q = pool[pi++ % pool.length]; $('#jQuote').innerHTML = qhtml(q); };
-const RES = { holy: ['聖筊', '一平一凸，神明應允。'], laugh: ['笑筊', '兩面皆平，神明笑一笑，請再擲一次。'], yin: ['陰筊', '兩面皆凸，請靜下心再擲一次。'], edge: ['立筊', '筊杯立起來了，十分難得，請再擲一次。'] };
+const RES = { holy: ['聖筊', '一平一凸，神明應允。'], laugh: ['笑筊', '兩面皆平，神明笑一笑，請再擲一次。'], yin: ['陰筊', '兩面皆凸，請靜下心再擲一次。'], edge: ['立筊', '筊杯立起來了，非常罕見，請再擲一次。'] };
 const verdict = k => { $('#jVerdict').textContent = RES[k][0]; $('#jWhy').textContent = RES[k][1]; if (k === 'holy') showQuote(); };
 showQuote();
 try {
@@ -621,15 +620,21 @@ try {
   let C = null, world = null, bodies = null;
   const loadPhysics = () => C ? Promise.resolve(C) : import('https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js').then(m => {
     C = m; world = new C.World({ gravity: new C.Vec3(0, -16, 0) }); world.allowSleep = true;
-    const mat = new C.Material('m'); world.addContactMaterial(new C.ContactMaterial(mat, mat, { friction: 0.35, restitution: 0.32 }));
+    const mat = new C.Material('m'); world.addContactMaterial(new C.ContactMaterial(mat, mat, { friction: 0.6, restitution: 0.3 }));
     const plane = (pos, axis, ang) => { const b = new C.Body({ mass: 0, material: mat, shape: new C.Plane() }); b.position.set(...pos); b.quaternion.setFromAxisAngle(new C.Vec3(...axis), ang); world.addBody(b); };
     plane([0, 0, 0], [1, 0, 0], -Math.PI / 2); plane([-3.0, 0, 0], [0, 1, 0], Math.PI / 2); plane([3.0, 0, 0], [0, 1, 0], -Math.PI / 2); plane([0, 0, -1.9], [0, 1, 0], 0); plane([0, 0, 2.0], [0, 1, 0], Math.PI);
-    bodies = blocks.map(() => { const b = new C.Body({ mass: 0.3, material: mat, shape: new C.Box(new C.Vec3(A * 0.92, H / 2, B * 0.92)), linearDamping: 0.12, angularDamping: 0.18, sleepSpeedLimit: 0.12, sleepTimeLimit: 0.4 }); world.addBody(b); return b; });
+    const r = H / 2, a = A - r, bb = B - r;
+    bodies = blocks.map(() => {
+      const b = new C.Body({ mass: 0.3, material: mat, linearDamping: 0.3, angularDamping: 0.9, sleepSpeedLimit: 0.15, sleepTimeLimit: 0.3 });
+      b.addShape(new C.Box(new C.Vec3(a * 0.72, r, bb * 0.72)));
+      for (let i = 0; i < 12; i++) { const t = i / 12 * Math.PI * 2; b.addShape(new C.Sphere(r), new C.Vec3(Math.cos(t) * a, 0, Math.sin(t) * bb)); }
+      world.addBody(b); return b;
+    });
     return C;
   });
   const classify = q => {
     const upY = q.vmult ? q.vmult(new C.Vec3(0, 1, 0)).y : new THREE.Vector3(0, 1, 0).applyQuaternion(q).y;
-    return upY > 0.5 ? 'dome' : upY < -0.5 ? 'flat' : 'edge';
+    return upY > 0.3 ? 'dome' : upY < -0.3 ? 'flat' : 'edge';
   };
   const judge = faces => faces.includes('edge') ? 'edge' : faces[0] !== faces[1] ? 'holy' : faces[0] === 'flat' ? 'laugh' : 'yin';
   const physicsThrow = () => new Promise(done => {
@@ -638,15 +643,27 @@ try {
       b.angularVelocity.set((Math.random() - 0.5) * 22, (Math.random() - 0.5) * 10, (Math.random() - 0.5) * 22);
       b.quaternion.setFromEuler(Math.random() * 6, Math.random() * 6, Math.random() * 6);
     });
-    let lastT = performance.now(), still = 0; const t0 = lastT;
+    let lastT = performance.now(), still = 0, phase = 0, phaseStart = lastT, nudges = 0;
+    const calm = () => bodies.every(b => b.sleepState === C.BODY_SLEEP_STATES.SLEEPING || (b.velocity.length() < 0.08 && b.angularVelocity.length() < 0.12));
+    const finish = () => { bodies.forEach(b => { b.linearDamping = 0.3; b.angularDamping = 0.9; }); done(judge(bodies.map(b => classify(b.quaternion)))); };
     const step = now => {
       const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
       world.step(1 / 60, dt, 4);
       bodies.forEach((b, i) => { blocks[i].position.copy(b.position); blocks[i].quaternion.copy(b.quaternion); });
       r2.render(s2, cam);
-      const calm = bodies.every(b => b.velocity.length() < 0.06 && b.angularVelocity.length() < 0.08);
-      still = calm ? still + 1 : 0;
-      if (still > 24 || now - t0 > 6000) done(judge(bodies.map(b => classify(b.quaternion)))); else requestAnimationFrame(step);
+      still = calm() ? still + 1 : 0;
+      if (still > (phase ? 12 : 18) || now - phaseStart > (phase ? 1500 : 4000)) {
+        const faces = bodies.map(b => classify(b.quaternion));
+        if (phase === 0 && (now - phaseStart > 4000 || faces.includes('edge'))) {
+          // 還在滾動或立著：提高阻尼，讓筊杯自然倒向一面
+          phase = 1; phaseStart = now; still = 0; bodies.forEach(b => { b.linearDamping = 0.6; b.angularDamping = 0.6; });
+        } else if (faces.includes('edge') && nudges < 2) {
+          // 仍立著：輕推一下
+          nudges++; phase = 2; phaseStart = now; still = 0;
+          bodies.forEach((b, i) => { if (faces[i] !== 'edge') return; b.wakeUp(); const x = Math.random() - 0.5, z = Math.random() - 0.5, l = Math.hypot(x, z) || 1; b.angularVelocity.set(x / l * 3, 0, z / l * 3); });
+        } else return finish();
+      }
+      requestAnimationFrame(step);
     };
     requestAnimationFrame(step);
   });

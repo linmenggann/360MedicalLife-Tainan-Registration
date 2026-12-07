@@ -124,7 +124,7 @@ const photos = [
 
 const facets = [
   { key: 'p360', name: '360°醫學人生', desc: '臺南，一座讓人更懂生活的城市。走出醫院兩天，在專業之外補上生活、文化與自己的那幾度。', photos: ['s2-temple', 's3-temple'], quotes: quotes.p360,
-    points: ['三個週末、同一條路線：Day 1 府城老城・四草・安平，Day 2 菁寮・大崎聚落', '跟著島內散步的在地嚮導，走過廟宇、市場與老餅舖', '臨床教師與 UGY、PGY 學員同行，長官與工作人員一路陪伴'] },
+    points: ['三個週末、同一條路線：Day 1 府城老城・四草・安平，Day 2 菁寮・大崎聚落', '跟著在地嚮導，走過廟宇、市場與老餅舖', '臨床教師與 UGY、PGY 學員同行，長官與工作人員一路陪伴'] },
   { key: 'food', name: '飲食文化', desc: '走讀街巷、市場與聚落，從在地飲食認識生活型態。', photos: ['s2-food', 's1-redturtle'], quotes: quotes.food,
     points: ['府城食府午宴：翡翠蚵羹、魷魚螺肉蒜、台南擔仔麵與虱目魚料理', '鎮北坊散步路線經過舊來發餅舖等老店與市場', '菁寮手作紅龜粿、碾米體驗；午宴「俗女餐桌」由在地媽媽烹調', '營養師在活動中分享日常飲食與三高的關聯'] },
   { key: 'care', name: '社區照護', desc: '連結生活情境與連續性照護，培養全人照護與跨職類合作。', photos: ['s3-jingliao', 's3-jingliao2', 's1-daqi'], quotes: quotes.care,
