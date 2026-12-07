@@ -443,7 +443,7 @@ try {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.outputEncoding = THREE.sRGBEncoding;
   const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog(0x6a3d4a, 15, 36);
+  scene.fog = new THREE.Fog(0x6a3d4a, 17, 40);
   const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
   scene.add(new THREE.HemisphereLight(0xffd9a8, 0x2a1830, 0.95));
   const sun = new THREE.DirectionalLight(0xffb86b, 0.9); sun.position.set(-6, 3, 5); scene.add(sun);
@@ -456,24 +456,50 @@ try {
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ map: btex, roughness: 0.95 }));
   ground.rotation.x = -Math.PI / 2; ground.position.y = -2.2; scene.add(ground);
 
-  // 廟宇：紅牆、屋頂、燕尾脊
+  // 廟宇：磚紋紅牆、雙扇廟門與門釘、匾額、筒瓦屋頂、燕尾脊、雙龍搶珠（門口燈籠在燈籠段落加上）
   const temple = new THREE.Group();
-  const red = new THREE.MeshStandardMaterial({ color: 0x8a2a1c, roughness: 0.8 });
-  const roofM = new THREE.MeshStandardMaterial({ color: 0x4f1912, roughness: 0.6 });
+  const cnv = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.redraw = () => { draw(c.getContext('2d')); t.needsUpdate = true; }; return t; };
+  const wallTex = cnv(256, 128, x => { x.fillStyle = '#b23a26'; x.fillRect(0, 0, 256, 128); for (let r = 0; r < 8; r++) for (let c = 0; c < 10; c++) { x.fillStyle = ['#c4472e', '#a9351f', '#ba4029'][(r + c) % 3]; x.fillRect(c * 30 + (r % 2) * 15 - 15 + 1, r * 16 + 1, 28, 14); } });
+  wallTex.wrapS = wallTex.wrapT = THREE.RepeatWrapping; wallTex.repeat.set(3, 2);
+  const red = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.85, emissive: 0x2a0804 });
+  const tileTex = cnv(256, 64, x => { for (let c = 0; c < 16; c++) { const g = x.createLinearGradient(c * 16, 0, c * 16 + 16, 0); g.addColorStop(0, '#7a2a18'); g.addColorStop(0.5, '#e0763f'); g.addColorStop(1, '#7a2a18'); x.fillStyle = g; x.fillRect(c * 16, 0, 16, 64); } x.fillStyle = 'rgba(60,15,8,.4)'; for (let r = 0; r < 4; r++) x.fillRect(0, r * 16 + 14, 256, 2); });
+  tileTex.wrapS = tileTex.wrapT = THREE.RepeatWrapping; tileTex.repeat.set(0.22, 0.7);
+  const roofM = new THREE.MeshStandardMaterial({ map: tileTex, roughness: 0.55, emissive: 0x3a1206 });
   const goldM = new THREE.MeshStandardMaterial({ color: 0xe0b24f, roughness: 0.35, metalness: 0.4, emissive: 0x3a2400 });
   const wall = new THREE.Mesh(new THREE.BoxGeometry(5.2, 1.9, 1.4), red); wall.position.y = -0.95; temple.add(wall);
-  const door = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.5), new THREE.MeshStandardMaterial({ color: 0x3a1a12 })); door.position.set(0, -1.15, 0.71); temple.add(door);
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(1.62, 1.62, 0.06), goldM); frame.position.set(0, -1.1, 0.69); temple.add(frame);
+  const doorM = new THREE.MeshStandardMaterial({ color: 0x7a2214, roughness: 0.55, emissive: 0x1a0503 });
+  [-0.36, 0.36].forEach(x => {
+    const d = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 1.45), doorM); d.position.set(x, -1.17, 0.725); temple.add(d);
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) { const st = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), goldM); st.position.set(x - 0.2 + j * 0.2, -0.7 - i * 0.3, 0.74); temple.add(st); }
+  });
+  const plaqueTex = cnv(256, 80, x => { x.fillStyle = '#1f3a3d'; x.fillRect(0, 0, 256, 80); x.strokeStyle = '#e0b24f'; x.lineWidth = 8; x.strokeRect(4, 4, 248, 72); x.fillStyle = '#f3d27a'; x.font = '900 46px "Noto Serif TC", "Songti TC", serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('醫學人生', 128, 43); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(plaqueTex.redraw);
+  const plaque = new THREE.Mesh(new THREE.PlaneGeometry(1.25, 0.39), new THREE.MeshBasicMaterial({ map: plaqueTex })); plaque.position.set(0, -0.2, 0.73); temple.add(plaque);
   [-1.9, 1.9].forEach(x => { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 1.9, 16), new THREE.MeshStandardMaterial({ color: 0xcfc3ad })); c.position.set(x, -0.95, 0.8); temple.add(c); });
   const sh = new THREE.Shape();
   sh.moveTo(-4.1, 0.25); sh.quadraticCurveTo(-3.2, -0.05, -2.5, 0.5); sh.quadraticCurveTo(-1.95, 1.0, -1.8, 1.35);
   sh.lineTo(1.8, 1.35); sh.quadraticCurveTo(1.95, 1.0, 2.5, 0.5); sh.quadraticCurveTo(3.2, -0.05, 4.1, 0.25); sh.lineTo(3.9, -0.1); sh.lineTo(-3.9, -0.1); sh.lineTo(-4.1, 0.25);
   const roofG = new THREE.ExtrudeGeometry(sh, { depth: 1.7, bevelEnabled: false }); roofG.translate(0, 0, -0.85);
   const roof = new THREE.Mesh(roofG, roofM); temple.add(roof);
-  const tube = pts => new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))), 48, 0.07, 8), goldM);
+  const tube = (pts, rad, m) => new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))), 48, rad || 0.07, 8), m || goldM);
   temple.add(tube([[-2.7, 2.15, 0], [-2.3, 1.62, 0], [-1.6, 1.42, 0], [0, 1.4, 0], [1.6, 1.42, 0], [2.3, 1.62, 0], [2.7, 2.15, 0]]));
   [-1, 1].forEach(sx => { temple.add(tube([[2.3 * sx, 1.62, 0], [2.62 * sx, 1.95, 0.12], [2.9 * sx, 2.25, 0.2]])); temple.add(tube([[2.3 * sx, 1.62, 0], [2.62 * sx, 1.95, -0.12], [2.9 * sx, 2.25, -0.2]])); });
-  const pearl = new THREE.Mesh(new THREE.SphereGeometry(0.17, 20, 16), goldM); pearl.position.set(0, 1.72, 0); temple.add(pearl);
   temple.add(tube([[-4.1, 0.25, 0.86], [-3.2, -0.05, 0.86], [-2.5, 0.5, 0.86]])); temple.add(tube([[4.1, 0.25, 0.86], [3.2, -0.05, 0.86], [2.5, 0.5, 0.86]]));
+  // 雙龍搶珠：剪黏風格的簡化雙龍，龍頭朝向中間的寶珠
+  const dragonM = new THREE.MeshStandardMaterial({ color: 0x2f9a72, roughness: 0.4, metalness: 0.2, emissive: 0x08402a });
+  [-1, 1].forEach(sx => {
+    const curve = new THREE.CatmullRomCurve3([[2.0, 1.5], [1.7, 1.8], [1.4, 1.56], [1.1, 1.84], [0.8, 1.62], [0.55, 1.82]].map(p => new THREE.Vector3(p[0] * sx, p[1], 0)));
+    temple.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 60, 0.08, 8), dragonM));
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.14, 16, 12), dragonM); head.position.set(0.46 * sx, 1.88, 0); temple.add(head);
+    const snout = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.22, 10), goldM); snout.rotation.z = sx * Math.PI / 2; snout.position.set(0.31 * sx, 1.88, 0); temple.add(snout);
+    [0.06, -0.06].forEach(dz => { const horn = new THREE.Mesh(new THREE.ConeGeometry(0.026, 0.18, 6), goldM); horn.position.set(0.52 * sx, 2.03, dz); horn.rotation.z = -sx * 0.55; temple.add(horn); });
+    const tail = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.28, 8), dragonM); tail.position.set(2.1 * sx, 1.4, 0); tail.rotation.z = sx * 2.4; temple.add(tail);
+    for (let i = 1; i < 6; i++) { const p = curve.getPoint(i / 6); const fin = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.13, 6), goldM); fin.position.set(p.x, p.y + 0.1, 0); temple.add(fin); }
+  });
+  const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.07, 0.36, 10), goldM); stand.position.set(0, 1.58, 0); temple.add(stand);
+  const pearl = new THREE.Mesh(new THREE.SphereGeometry(0.16, 20, 16), new THREE.MeshStandardMaterial({ color: 0xffd27a, emissive: 0xff9a2e, emissiveIntensity: 0.8, roughness: 0.3 })); pearl.position.set(0, 1.88, 0); temple.add(pearl);
+  const facade = new THREE.PointLight(0xffb070, 1.4, 14); facade.position.set(0, 0.6, 4); temple.add(facade);
   scene.add(temple);
 
   // 燈籠串
@@ -493,6 +519,8 @@ try {
     const str = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, -0.9 * s + 0.5 * s, 0)]), new THREE.LineBasicMaterial({ color: 0x2b1a14 }));
     g.add(str); scene.add(g); lanterns.push({ g, ph: Math.random() * 6, sp: 0.6 + Math.random() * 0.5 });
   };
+  [-1.25, 1.25].forEach(x => { const m = new THREE.Mesh(lanternG, lanternM); m.scale.setScalar(0.42); m.position.set(x, -0.62, 0.98); temple.add(m); const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowT, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); gl.scale.setScalar(1.1); gl.position.copy(m.position); temple.add(gl); });
+  { const pg = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowT, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); pg.scale.setScalar(0.9); pg.position.set(0, 1.88, 0.05); temple.add(pg); }
   [[-5.4, 3.4, -2, 0.75], [-3.6, 3.1, -1, 0.8], [-1.9, 3.3, -3, 0.7], [0.1, 3.05, -1.5, 0.78], [2.2, 3.35, -3.5, 0.7], [4.3, 3.1, -2, 0.82], [6.2, 3.3, -3, 0.75]].forEach(a => mkLantern(...a));
   const warm = new THREE.PointLight(0xff7a3c, 1.2, 9); warm.position.set(0, 2.2, 1); scene.add(warm);
 
@@ -524,9 +552,9 @@ try {
     if (!w || !h) return;
     renderer.setSize(w, h, false); camera.aspect = w / h;
     narrow = w < 760;
-    if (narrow) { R = 2.5; ring.position.set(0, 0.05, 0); camera.position.set(0, 1.0, 8.4); temple.position.set(0, -1.0, -7.5); temple.scale.setScalar(1.05); }
-    else { R = 2.7; ring.position.set(3.1, 0.15, 0); camera.position.set(0, 1.0, 9.6); temple.position.set(3.5, -0.45, -8.5); temple.scale.setScalar(1.05); }
-    layoutRing(); camera.lookAt(narrow ? 0 : 0.9, 0.3, 0); camera.updateProjectionMatrix();
+    if (narrow) { R = 2.5; ring.position.set(0, -0.75, 0); camera.position.set(0, 1.0, 8.4); temple.position.set(0, -2.2 + 1.9 * 1.45, -10.5); temple.scale.setScalar(1.45); }
+    else { R = 2.7; ring.position.set(3.1, -0.85, 0); camera.position.set(0, 1.0, 9.6); temple.position.set(3.9, -2.2 + 1.9 * 1.6, -11); temple.scale.setScalar(1.6); }
+    layoutRing(); camera.lookAt(narrow ? 0 : 0.9, narrow ? 0.3 : 0.45, 0); camera.updateProjectionMatrix();
   };
   const ro = new ResizeObserver(resize); ro.observe(canvas); resize();
 
@@ -573,7 +601,7 @@ try {
       lanterns.forEach(l => { l.g.rotation.z = Math.sin(t * l.sp + l.ph) * 0.07; l.g.rotation.x = Math.cos(t * l.sp * 0.8 + l.ph) * 0.04; });
       const arr = pg.attributes.position.array; for (let i = 0; i < N; i++) { arr[i * 3 + 1] += spd[i] * dt; arr[i * 3] += Math.sin(t + i) * 0.002; if (arr[i * 3 + 1] > 5.5) arr[i * 3 + 1] = -2; } pg.attributes.position.needsUpdate = true;
       camera.position.x += ((narrow ? 0 : tiltX * 0.6) - camera.position.x) * 0.05;
-      camera.lookAt(narrow ? 0 : 0.9, 0.3, 0);
+      camera.lookAt(narrow ? 0 : 0.9, narrow ? 0.3 : 0.45, 0);
     }
     renderer.render(scene, camera);
   };
