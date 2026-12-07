@@ -249,7 +249,7 @@ footer p{margin:4px 0}
           <p class="why" id="jWhy">一平一凸，神明應允。</p>
           <blockquote id="jQuote"></blockquote>
           <button class="throw" id="jThrow" type="button">擲筊</button>
-          <p class="jnote">筊杯落地由物理模擬決定；笑筊（兩平）與陰筊（兩凸）請再擲一次。</p>
+          <p class="jnote">筊杯落地為物理模擬，聖筊機率約七成；笑筊（兩平）與陰筊（兩凸）請再擲一次。</p>
         </div>
       </div>
     </div>
@@ -587,6 +587,8 @@ for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() *
 let pi = 0;
 const showQuote = () => { const q = pool[pi++ % pool.length]; $('#jQuote').innerHTML = qhtml(q); };
 const RES = { holy: ['聖筊', '一平一凸，神明應允。'], laugh: ['笑筊', '兩面皆平，神明笑一笑，請再擲一次。'], yin: ['陰筊', '兩面皆凸，請靜下心再擲一次。'], edge: ['立筊', '筊杯立起來了，非常罕見，請再擲一次。'] };
+const HOLY_P = 0.7; // 聖筊機率（兩個筊杯各自自然落下約為 1/2）
+const drawResult = () => { const r = Math.random(); return r < HOLY_P ? 'holy' : r < (1 + HOLY_P) / 2 ? 'laugh' : 'yin'; };
 const verdict = k => { $('#jVerdict').textContent = RES[k][0]; $('#jWhy').textContent = RES[k][1]; if (k === 'holy') showQuote(); };
 showQuote();
 try {
@@ -617,8 +619,8 @@ try {
   const sizeJ = () => { const w = jc.clientWidth, h = jc.clientHeight; if (!w || !h) return; r2.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); r2.render(s2, cam); };
   const roJ = new ResizeObserver(sizeJ); roJ.observe(jc); sizeJ();
 
-  let C = null, world = null, bodies = null;
-  const loadPhysics = () => C ? Promise.resolve(C) : import('https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js').then(m => {
+  let C = null, world = null, bodies = null, physP = null;
+  const loadPhysics = () => physP || (physP = import('https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js').then(m => {
     C = m; world = new C.World({ gravity: new C.Vec3(0, -16, 0) }); world.allowSleep = true;
     const mat = new C.Material('m'); world.addContactMaterial(new C.ContactMaterial(mat, mat, { friction: 0.6, restitution: 0.3 }));
     const plane = (pos, axis, ang) => { const b = new C.Body({ mass: 0, material: mat, shape: new C.Plane() }); b.position.set(...pos); b.quaternion.setFromAxisAngle(new C.Vec3(...axis), ang); world.addBody(b); };
@@ -631,45 +633,69 @@ try {
       world.addBody(b); return b;
     });
     return C;
-  });
+  }).catch(e => { physP = null; throw e; }));
+  // 擲筊區塊快進入畫面時就先載入物理函式庫，按下去不必再等下載
+  if (!reduce && 'IntersectionObserver' in window) {
+    const pio = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { pio.disconnect(); loadPhysics().catch(() => {}); } }, { rootMargin: '800px 0px' });
+    pio.observe(jc);
+  }
   const classify = q => {
     const upY = q.vmult ? q.vmult(new C.Vec3(0, 1, 0)).y : new THREE.Vector3(0, 1, 0).applyQuaternion(q).y;
     return upY > 0.3 ? 'dome' : upY < -0.3 ? 'flat' : 'edge';
   };
   const judge = faces => faces.includes('edge') ? 'edge' : faces[0] !== faces[1] ? 'holy' : faces[0] === 'flat' ? 'laugh' : 'yin';
-  const physicsThrow = () => new Promise(done => {
+  // 先以固定步長（1/60 秒）在背景算完一整次擲筊，記下每一格的位置與角度，再照實際時間重播
+  const simulate = () => {
     bodies.forEach((b, i) => {
-      b.wakeUp(); b.position.set(i ? 0.9 : -0.9, 2.6 + Math.random(), 1.3); b.velocity.set((Math.random() - 0.5) * 2.4, 1 + Math.random() * 2, -1.8 - Math.random() * 1.6);
+      b.wakeUp(); b.linearDamping = 0.3; b.angularDamping = 0.9;
+      b.position.set(i ? 0.9 : -0.9, 2.6 + Math.random(), 1.3); b.velocity.set((Math.random() - 0.5) * 2.4, 1 + Math.random() * 2, -1.8 - Math.random() * 1.6);
       b.angularVelocity.set((Math.random() - 0.5) * 22, (Math.random() - 0.5) * 10, (Math.random() - 0.5) * 22);
       b.quaternion.setFromEuler(Math.random() * 6, Math.random() * 6, Math.random() * 6);
     });
-    let lastT = performance.now(), still = 0, phase = 0, phaseStart = lastT, nudges = 0;
+    const frames = [], rec = () => { const f = new Float32Array(14); bodies.forEach((b, i) => { const p = b.position, q = b.quaternion; f.set([p.x, p.y, p.z, q.x, q.y, q.z, q.w], i * 7); }); frames.push(f); };
     const calm = () => bodies.every(b => b.sleepState === C.BODY_SLEEP_STATES.SLEEPING || (b.velocity.length() < 0.08 && b.angularVelocity.length() < 0.12));
-    const finish = () => { bodies.forEach(b => { b.linearDamping = 0.3; b.angularDamping = 0.9; }); done(judge(bodies.map(b => classify(b.quaternion)))); };
-    const step = now => {
-      const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
-      world.step(1 / 60, dt, 4);
-      bodies.forEach((b, i) => { blocks[i].position.copy(b.position); blocks[i].quaternion.copy(b.quaternion); });
-      r2.render(s2, cam);
-      still = calm() ? still + 1 : 0;
-      if (still > (phase ? 12 : 18) || now - phaseStart > (phase ? 1500 : 4000)) {
+    let still = 0, calmAt = 0, phase = 0, phaseStart = 0, nudges = 0;
+    rec();
+    for (let n = 1; n <= 720; n++) {
+      world.step(1 / 60); rec();
+      const t = n / 60;
+      if (calm()) { if (!still) calmAt = frames.length - 1; still++; } else still = 0;
+      if (still > (phase ? 12 : 18) || t - phaseStart > (phase ? 1.5 : 4)) {
         const faces = bodies.map(b => classify(b.quaternion));
-        if (phase === 0 && (now - phaseStart > 4000 || faces.includes('edge'))) {
+        if (phase === 0 && (t - phaseStart > 4 || faces.includes('edge'))) {
           // 還在滾動或立著：提高阻尼，讓筊杯自然倒向一面
-          phase = 1; phaseStart = now; still = 0; bodies.forEach(b => { b.linearDamping = 0.6; b.angularDamping = 0.6; });
+          phase = 1; phaseStart = t; still = 0; bodies.forEach(b => { b.linearDamping = 0.6; b.angularDamping = 0.6; });
         } else if (faces.includes('edge') && nudges < 2) {
           // 仍立著：輕推一下
-          nudges++; phase = 2; phaseStart = now; still = 0;
+          nudges++; phase = 2; phaseStart = t; still = 0;
           bodies.forEach((b, i) => { if (faces[i] !== 'edge') return; b.wakeUp(); const x = Math.random() - 0.5, z = Math.random() - 0.5, l = Math.hypot(x, z) || 1; b.angularVelocity.set(x / l * 3, 0, z / l * 3); });
-        } else return finish();
+        } else break;
       }
-      requestAnimationFrame(step);
+    }
+    // 筊杯一靜止就停在最後姿勢，不再空等確認時間
+    const shown = still ? frames.slice(0, calmAt).concat([frames[frames.length - 1]]) : frames;
+    return { k: judge(bodies.map(b => classify(b.quaternion))), frames: shown };
+  };
+  // 先決定這次是不是聖筊（機率 HOLY_P），再挑一段結果相符、4 秒內停下的真實物理軌跡；笑筊、陰筊、立筊維持物理自然比例
+  const pick = () => {
+    const wantHoly = Math.random() < HOLY_P, t0 = performance.now(), ok = s => (s.k === 'holy') === wantHoly && s.frames.length <= 240;
+    let s = simulate();
+    for (let n = 1; n < 30 && !ok(s) && performance.now() - t0 < 600; n++) s = simulate();
+    return s;
+  };
+  const physicsThrow = () => new Promise(done => {
+    const s = pick(), start = performance.now(), last = s.frames.length - 1;
+    const step = now => {
+      const i = Math.max(0, Math.min(last, Math.floor((now - start) * 0.06))), f = s.frames[i];
+      blocks.forEach((g, j) => { g.position.set(f[j * 7], f[j * 7 + 1], f[j * 7 + 2]); g.quaternion.set(f[j * 7 + 3], f[j * 7 + 4], f[j * 7 + 5], f[j * 7 + 6]); });
+      r2.render(s2, cam);
+      if (i < last) requestAnimationFrame(step); else done(s.k);
     };
     requestAnimationFrame(step);
   });
-  // 物理函式庫載入失敗時：以 GSAP 動畫擲出，結果依傳統機率（聖 1/2、笑 1/4、陰 1/4）
+  // 物理函式庫載入失敗或使用者偏好減少動態時：以 GSAP 動畫擲出，結果機率同上
   const animThrow = () => new Promise(done => {
-    const r = Math.random(), k = r < 0.5 ? 'holy' : r < 0.75 ? 'laugh' : 'yin';
+    const k = drawResult();
     const ups = k === 'holy' ? [0, Math.PI] : k === 'laugh' ? [Math.PI, Math.PI] : [0, 0];
     const tl = gsap.timeline({ onUpdate: () => r2.render(s2, cam), onComplete: () => done(k) });
     blocks.forEach((b, i) => {
@@ -686,7 +712,7 @@ try {
   });
 } catch (err) {
   console.warn('擲筊場景無法建立：', err); $('#jiaoCanvas').closest('.jfig').hidden = true;
-  btn.addEventListener('click', () => { const r = Math.random(); verdict(r < 0.5 ? 'holy' : r < 0.75 ? 'laugh' : 'yin'); });
+  btn.addEventListener('click', () => verdict(drawResult()));
 }
 }
 </script>
