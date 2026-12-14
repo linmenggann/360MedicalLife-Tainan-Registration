@@ -2753,12 +2753,13 @@ function renumberSurveyDialog() {
 /* 走讀旅行心得分享會報名（sharing.html）                               */
 /* ================================================================== */
 /*
- * 活動：115/12/31（四）12:00–13:30，全院員工（走讀旅行參與人員優先），限額 SHARE_CAP 名。
+ * 活動：115/12/31（四）12:00–13:30，白宮貴賓室，全院員工（走讀旅行參與人員優先），限額 SHARE_CAP 名。
  * 分頁：「分享會報名資料」（第一筆報名時自動建立；也可先用選單「建立心得分享會報名分頁」建立）
  *   GET  ?action=shareCount              → 已報名人數與名額（不含個資）
  *   GET  ?action=shareStatus&id=送出代碼  → 這次送出是否已寫入（網頁重送前確認用）
  *   POST action=share                    → 寫入一筆報名
- * 不以人事號擋重複（未要求限制報名次數）；同一次送出因網路重送，只會以「送出代碼」寫入一筆。
+ * 同一人限報名一次（使用者 2026-12-15 明確要求）：以正規化後的人事號比對分頁既有資料（兩邊都正規化），已報名就拒絕並告知序號。
+ * 同一次送出因網路重送時，先以「送出代碼」判斷：已寫入就回覆成功，不會被當成重複報名。
  * 額滿時不再受理，網頁請報名者洽承辦人候補。停止受理：把 SHARE_CLOSED 改成 true，再「部署新版本」。
  */
 const SHARE_SHEET = '分享會報名資料';
@@ -2831,13 +2832,14 @@ function setupShareSheet() {
 function shareEntries_(sheet, headers) {
   const last = sheet.getLastRow();
   if (last < 2 || !headers.length) return [];
-  const iNo = headers.indexOf('序號'), iName = headers.indexOf('姓名'), iId = headers.indexOf('送出代碼');
+  const iNo = headers.indexOf('序號'), iName = headers.indexOf('姓名'), iId = headers.indexOf('送出代碼'), iEmp = headers.indexOf('人事號');
   if (iName === -1) return [];
   return sheet.getRange(2, 1, last - 1, headers.length).getValues()
     .map(r => ({
       no: iNo === -1 ? 0 : (Number(r[iNo]) || 0),
       name: txt_(r[iName]),
-      id: iId === -1 ? '' : String(r[iId] == null ? '' : r[iId]).trim()
+      id: iId === -1 ? '' : String(r[iId] == null ? '' : r[iId]).trim(),
+      empId: iEmp === -1 ? '' : normalizeId(r[iEmp])     // 讀取既有資料也正規化（相容手動輸入、殘留撇號）
     }))
     .filter(x => x.name);
 }
@@ -2893,6 +2895,14 @@ function submitShare_(d) {
     // 同一次送出重送（例如回應遺失）：已寫入就直接回覆成功，不再寫第二筆
     const done = entries.find(x => x.id === sid);
     if (done) return { ok: true, registered: true, no: done.no, count: entries.length, cap: SHARE_CAP, repeated: true };
+    // 同一人限報名一次：先於額滿、停止受理檢查，讓已報名的人得到正確說明
+    const prior = entries.find(x => x.empId && x.empId === v['人事號']);
+    if (prior) {
+      return {
+        ok: false, error: 'duplicate', field: '人事號', no: prior.no, count: entries.length, cap: SHARE_CAP,
+        message: '此人事號已報名（序號 ' + prior.no + '），每人限報名一次；如需更改資料請洽 ' + SHARE_CONTACT + '。'
+      };
+    }
     if (SHARE_CLOSED) return { ok: false, error: 'closed', count: entries.length, cap: SHARE_CAP, message: '心得分享會已停止受理報名，如有疑問請洽 ' + SHARE_CONTACT + '。' };
     if (entries.length >= SHARE_CAP) return { ok: false, error: 'full', count: entries.length, cap: SHARE_CAP, message: '報名人數已額滿（' + SHARE_CAP + ' 名），如需候補請洽 ' + SHARE_CONTACT + '。' };
     const no = entries.reduce((m, x) => Math.max(m, x.no), 0) + 1;
