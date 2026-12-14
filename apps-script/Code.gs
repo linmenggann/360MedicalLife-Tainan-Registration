@@ -5,7 +5,8 @@
  * 分頁：
  *   - 活動報名資料（總表）：所有報名資料
  *   - 第一梯次／第二梯次／第三梯次：各梯次的報名資料（同時寫入）
- *   - 第一梯次活動滿意度調查／第二梯次…／第三梯次…：活動滿意度調查（survey-1/2/3.html），見檔案最後一節
+ *   - 第一梯次活動滿意度調查／第二梯次…／第三梯次…：活動滿意度調查（survey-1/2/3.html），見「活動滿意度調查」一節
+ *   - 分享會報名資料：走讀旅行心得分享會報名（sharing.html），見檔案最後一節
  *
  * 部署步驟：
  * 1. 開啟上述試算表 → 擴充功能 → Apps Script，刪除預設內容後貼上本檔。
@@ -205,6 +206,9 @@ function onOpen() {
     .addItem('清除未完成送出的暫存照片（超過 1 天）', 'cleanupSurveyUploads')
     .addItem('重新編號活動滿意度調查（編號重複時）', 'renumberSurveyDialog')
     .addSeparator()
+    .addItem('建立心得分享會報名分頁', 'setupShareSheet')
+    .addItem('驗收測試：分享會報名人事號不被轉成科學記號', 'testShareTextColumns')
+    .addSeparator()
     .addItem('驗收測試：人事號不被轉成科學記號', 'testTextColumns')
     .addItem('清除人事號等欄位的前置撇號', 'fixApostrophes')
     .addItem('診斷文字欄內容', 'diagnoseTextColumns')
@@ -364,6 +368,8 @@ function doGet(e) {
   if (p.action === 'surveyStatus') return json_(surveyStatus_(p.session, p.id));
   if (p.action === 'surveyUploadUrl') return json_(surveyUploadUrl_(p));
   if (p.action === 'surveyUploadStatus') return json_(surveyUploadStatus_(p));
+  if (p.action === 'shareCount') return json_(shareCount_());
+  if (p.action === 'shareStatus') return json_(shareStatus_(p.id));
   const cached = cacheGet_('counts');
   if (cached) { cached.cached = true; return json_(cached); }
   return json_(refreshCaches_().counts);
@@ -394,6 +400,9 @@ function doPost(e) {
   // 活動滿意度調查（照片已由網頁直接上傳雲端硬碟；只有決定編號、寫入一列時才鎖定）
   if (d.action === 'survey') return json_(submitSurvey_(d));
   if (d.action === 'surveyUploadChunk') return json_(surveyUploadChunk_(d));
+
+  // 走讀旅行心得分享會報名（sharing.html）
+  if (d.action === 'share') return json_(submitShare_(d));
 
   // 報名寫入（需鎖定避免同時報名超額）
   const lock = LockService.getScriptLock();
@@ -2738,4 +2747,210 @@ function renumberSurveyDialog() {
   try { publishStats(); } catch (e) { Logger.log('publishStats 失敗：' + e); }   // 公開名單的「已填寫編號」
   ui.alert('重新編號完成：變更 ' + res.changed + ' 份的編號，雲端硬碟改名 ' + res.renamed + ' 個檔案。' +
     (res.missing.length ? '\n\n⚠️ 找不到以下檔案（編號已更新，請手動改檔名）：\n' + res.missing.join('\n') : ''));
+}
+
+/* ================================================================== */
+/* 走讀旅行心得分享會報名（sharing.html）                               */
+/* ================================================================== */
+/*
+ * 活動：115/12/31（四）12:00–13:30，全院員工（走讀旅行參與人員優先），限額 SHARE_CAP 名。
+ * 分頁：「分享會報名資料」（第一筆報名時自動建立；也可先用選單「建立心得分享會報名分頁」建立）
+ *   GET  ?action=shareCount              → 已報名人數與名額（不含個資）
+ *   GET  ?action=shareStatus&id=送出代碼  → 這次送出是否已寫入（網頁重送前確認用）
+ *   POST action=share                    → 寫入一筆報名
+ * 不以人事號擋重複（未要求限制報名次數）；同一次送出因網路重送，只會以「送出代碼」寫入一筆。
+ * 額滿時不再受理，網頁請報名者洽承辦人候補。停止受理：把 SHARE_CLOSED 改成 true，再「部署新版本」。
+ */
+const SHARE_SHEET = '分享會報名資料';
+const SHARE_CAP = 50;
+const SHARE_CLOSED = false;
+const SHARE_CONTACT = '高瑞穗（分機 57110）';
+const SHARE_HEADERS = ['序號', '報名時間', '單位', '姓名', '人事號', '職稱', '手機簡碼/分機', 'E-mail', '餐食', '是否參加走讀旅行', '送出代碼'];
+const SHARE_WIDTHS = [60, 150, 140, 100, 90, 120, 120, 220, 70, 130, 130];
+// 以純文字儲存的欄位（先設 @ 再寫入，不加撇號）；人事號在 ID_COLS 內，寫入時以 normalizeId 正規化
+const SHARE_TEXT_COLS = ['單位', '姓名', '人事號', '職稱', '手機簡碼/分機', 'E-mail'];
+const SHARE_MAX_LEN = 80;
+const SHARE_MEALS = ['葷食', '素食'];
+const SHARE_JOINED = ['是', '否'];
+
+/** 讀取表頭（不寫入） */
+function shareReadHeaders_(sheet) {
+  const lastCol = sheet.getLastColumn();
+  return lastCol ? sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(h => String(h).trim()) : [];
+}
+
+/** 表頭：空白分頁寫入 SHARE_HEADERS；缺少的欄位補在最右邊（承辦人自行加的欄位保留） */
+function shareHeaders_(sheet) {
+  const headers = shareReadHeaders_(sheet);
+  if (!headers.length) {
+    sheet.getRange(1, 1, 1, SHARE_HEADERS.length).setValues([SHARE_HEADERS]);
+    return SHARE_HEADERS.slice();
+  }
+  const missing = SHARE_HEADERS.filter(h => headers.indexOf(h) === -1);
+  if (missing.length) {
+    sheet.getRange(1, headers.length + 1, 1, missing.length).setValues([missing]);
+    missing.forEach(h => headers.push(h));
+  }
+  return headers;
+}
+
+/** 建立／校正分頁、表頭與欄位格式（可重複執行，不會清除既有資料） */
+function setupShareSheet_() {
+  const ss = ss_();
+  const sheet = ss.getSheetByName(SHARE_SHEET) || ss.insertSheet(SHARE_SHEET);
+  const headers = shareHeaders_(sheet);
+  sheet.getRange(1, 1, 1, headers.length)
+    .setFontWeight('bold')
+    .setBackground('#b4432f')
+    .setFontColor('#ffffff')
+    .setHorizontalAlignment('center')
+    .setVerticalAlignment('middle');
+  sheet.setFrozenRows(1);
+  sheet.setRowHeight(1, 32);
+  SHARE_HEADERS.forEach((h, i) => sheet.setColumnWidth(headers.indexOf(h) + 1, SHARE_WIDTHS[i]));
+  const rows = sheet.getMaxRows() - 1;
+  if (rows > 0) {
+    SHARE_TEXT_COLS.forEach(h => sheet.getRange(2, headers.indexOf(h) + 1, rows, 1).setNumberFormat('@'));
+    sheet.getRange(2, headers.indexOf('報名時間') + 1, rows, 1).setNumberFormat('yyyy/MM/dd HH:mm:ss');
+  }
+  return sheet;
+}
+
+/** 選單：建立心得分享會報名分頁 */
+function setupShareSheet() {
+  const sheet = setupShareSheet_();
+  SpreadsheetApp.flush();
+  const n = shareEntries_(sheet, shareReadHeaders_(sheet)).length;
+  const msg = '「' + SHARE_SHEET + '」分頁已建立（或已校正表頭與格式）。\n目前報名 ' + n + ' 人，名額 ' + SHARE_CAP + ' 名。' +
+    '\n\n報名網頁 sharing.html 送出的資料會寫入這個分頁。修改 doGet／doPost 後，記得「部署新版本」。';
+  Logger.log(msg);
+  try { SpreadsheetApp.getUi().alert(msg); } catch (e) {}
+}
+
+/** 已寫入的報名（以「姓名」非空白的列為準，承辦人清空的列不計入） */
+function shareEntries_(sheet, headers) {
+  const last = sheet.getLastRow();
+  if (last < 2 || !headers.length) return [];
+  const iNo = headers.indexOf('序號'), iName = headers.indexOf('姓名'), iId = headers.indexOf('送出代碼');
+  if (iName === -1) return [];
+  return sheet.getRange(2, 1, last - 1, headers.length).getValues()
+    .map(r => ({
+      no: iNo === -1 ? 0 : (Number(r[iNo]) || 0),
+      name: txt_(r[iName]),
+      id: iId === -1 ? '' : String(r[iId] == null ? '' : r[iId]).trim()
+    }))
+    .filter(x => x.name);
+}
+
+/** GET ?action=shareCount：已報名人數與名額 */
+function shareCount_() {
+  const sheet = ss_().getSheetByName(SHARE_SHEET);
+  const count = sheet ? shareEntries_(sheet, shareReadHeaders_(sheet)).length : 0;
+  return { ok: true, share: true, count: count, cap: SHARE_CAP, closed: SHARE_CLOSED };
+}
+
+/** GET ?action=shareStatus&id=…：此送出代碼是否已寫入 */
+function shareStatus_(id) {
+  id = String(id || '').trim();
+  if (!validSid_(id)) return { ok: false, error: 'invalid' };
+  const sheet = ss_().getSheetByName(SHARE_SHEET);
+  const hit = sheet ? shareEntries_(sheet, shareReadHeaders_(sheet)).find(x => x.id === id) : null;
+  return hit ? { ok: true, share: true, found: true, no: hit.no } : { ok: true, share: true, found: false };
+}
+
+/** POST action=share：寫入一筆分享會報名 */
+function submitShare_(d) {
+  const sid = String(d.submissionId || '').trim();
+  if (!validSid_(sid)) return { ok: false, error: 'invalid', message: '送出代碼不正確，請重新整理頁面後再送出。' };
+  // 人事號：正規化（NFKC、去零寬、去撇號、trim、轉大寫）；其餘文字欄：去撇號 + trim，不轉大寫
+  const v = {
+    '單位': txt_(d.unit),
+    '姓名': txt_(d.name),
+    '人事號': normalizeId(d.empId),
+    '職稱': txt_(d.title),
+    '手機簡碼/分機': txt_(d.phone),
+    'E-mail': txt_(d.email),
+    '餐食': txt_(d.meal),
+    '是否參加走讀旅行': txt_(d.joined)
+  };
+  for (const h of Object.keys(v)) {
+    if (!v[h]) return { ok: false, error: 'invalid', field: h, message: '請填寫「' + h + '」。' };
+    if (v[h].length > SHARE_MAX_LEN) return { ok: false, error: 'invalid', field: h, message: '「' + h + '」請在 ' + SHARE_MAX_LEN + ' 字以內。' };
+    if (v[h].charAt(0) === '=') return { ok: false, error: 'invalid', field: h, message: '「' + h + '」不可以「=」開頭。' };
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v['E-mail'])) return { ok: false, error: 'invalid', field: 'E-mail', message: 'E-mail 格式不正確。' };
+  if (SHARE_MEALS.indexOf(v['餐食']) === -1) return { ok: false, error: 'invalid', field: '餐食', message: '餐食請選擇葷食或素食。' };
+  if (SHARE_JOINED.indexOf(v['是否參加走讀旅行']) === -1) return { ok: false, error: 'invalid', field: '是否參加走讀旅行', message: '請選擇是否參加走讀旅行。' };
+
+  // 鎖定：讀取最新資料 → 檢查送出代碼與名額 → 決定序號 → 寫入一列
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return { ok: false, error: 'busy', message: '目前報名人數較多，系統忙碌中，請稍候再送出一次。' };
+  try {
+    SpreadsheetApp.flush();
+    const sheet = ss_().getSheetByName(SHARE_SHEET) || setupShareSheet_();
+    const headers = shareHeaders_(sheet);
+    const entries = shareEntries_(sheet, headers);
+    // 同一次送出重送（例如回應遺失）：已寫入就直接回覆成功，不再寫第二筆
+    const done = entries.find(x => x.id === sid);
+    if (done) return { ok: true, registered: true, no: done.no, count: entries.length, cap: SHARE_CAP, repeated: true };
+    if (SHARE_CLOSED) return { ok: false, error: 'closed', count: entries.length, cap: SHARE_CAP, message: '心得分享會已停止受理報名，如有疑問請洽 ' + SHARE_CONTACT + '。' };
+    if (entries.length >= SHARE_CAP) return { ok: false, error: 'full', count: entries.length, cap: SHARE_CAP, message: '報名人數已額滿（' + SHARE_CAP + ' 名），如需候補請洽 ' + SHARE_CONTACT + '。' };
+    const no = entries.reduce((m, x) => Math.max(m, x.no), 0) + 1;
+    v['序號'] = no;
+    v['報名時間'] = new Date();
+    v['送出代碼'] = sid;
+    writeRowAt_(sheet, sheet.getLastRow() + 1, headers.map(h => v[h] === undefined ? '' : v[h]), headers, SHARE_TEXT_COLS, '報名時間');
+    SpreadsheetApp.flush();
+    return { ok: true, registered: true, no: no, count: entries.length + 1, cap: SHARE_CAP };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/**
+ * 選單：驗收測試（分享會報名的人事號、手機簡碼/分機不被轉成科學記號、不出現撇號）。
+ * 在暫時分頁以與報名相同的寫入函式寫入 8607E7、B41242 與 5 種需正規化的輸入，讀回檢查後刪除暫時分頁。
+ */
+function testShareTextColumns() {
+  const ss = ss_();
+  const name = '_驗收測試_分享會';
+  const old = ss.getSheetByName(name);
+  if (old) ss.deleteSheet(old);
+  const sheet = ss.insertSheet(name);
+  sheet.getRange(1, 1, 1, SHARE_HEADERS.length).setValues([SHARE_HEADERS]);
+  const col = h => SHARE_HEADERS.indexOf(h) + 1;
+  const cases = [
+    { empId: '8607E7', exp: '8607E7', phone: '57110', full: true },
+    { empId: 'B41242', exp: 'B41242', phone: '0912345678', full: true },
+    { empId: '8607e7', exp: '8607E7' },
+    { empId: ' 8607E7 ', exp: '8607E7' },
+    { empId: '８６０７Ｅ７', exp: '8607E7' },
+    { empId: '‘8607E7', exp: '8607E7' },
+    { empId: " '8607E7", exp: '8607E7' }
+  ];
+  const lines = [];
+  try {
+    cases.forEach((c, i) => {
+      const v = { '序號': i + 1, '報名時間': new Date(), '單位': '教學部', '姓名': '驗收測試', '人事號': c.empId, '職稱': '測試',
+        '手機簡碼/分機': c.phone || '57110', 'E-mail': 'test@example.com', '餐食': '葷食', '是否參加走讀旅行': '是', '送出代碼': 'test-' + i };
+      const r = writeRowAt_(sheet, sheet.getLastRow() + 1, SHARE_HEADERS.map(h => v[h]), SHARE_HEADERS, SHARE_TEXT_COLS, '報名時間');
+      SpreadsheetApp.flush();
+      const checks = [['人事號', c.exp]];
+      if (c.full) checks.push(['手機簡碼/分機', c.phone]);
+      checks.forEach(([h, exp]) => {
+        const cell = sheet.getRange(r, col(h));
+        const val = cell.getValue(), disp = cell.getDisplayValue(), f = cell.getFormula(), fmt = cell.getNumberFormat();
+        const pass = typeof val === 'string' && val === exp && disp === exp && fmt === '@' && String(f).charAt(0) !== "'";
+        lines.push((pass ? 'PASS' : 'FAIL') + '｜' + h + '｜輸入 ' + JSON.stringify(h === '人事號' ? c.empId : exp) +
+          '｜儲存值 ' + JSON.stringify(val) + '（' + typeof val + '）｜顯示 ' + disp + '｜格式 ' + fmt + (f ? '｜編輯列 ' + f : ''));
+      });
+    });
+  } finally {
+    ss.deleteSheet(sheet);
+  }
+  const allPass = lines.every(l => l.indexOf('PASS') === 0);
+  const msg = (allPass ? '驗收通過：分享會報名的文字欄沒有被轉換' : '驗收未通過：請將下列結果回報') + '\n\n' + lines.join('\n');
+  Logger.log(msg);
+  try { SpreadsheetApp.getUi().alert(msg); } catch (e) {}
+  return allPass;
 }
