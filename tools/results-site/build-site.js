@@ -63,7 +63,7 @@ const regTotal = reg.length, learners = regTotal - staff;
 const learnerResp = resp.filter(x => x.identity !== '長官/工作人員').length;
 const idTotals = IDS.map(k => SESSIONS.reduce((n, s) => n + s.comp[k], 0));
 assert(idTotals[0] === Math.max(...idTotals), '臨床教師不是人數最多的身分（標題寫臨床教師最多）');
-SESSIONS.forEach(s => assert(reg.some(r => String(r['梯次']).trim() === s.key && String(r['身分']).trim() === '長官'), s.key + ' 沒有長官（標題寫各有長官同行）'));
+SESSIONS.forEach(s => assert(reg.some(r => String(r['梯次']).trim() === s.key && String(r['身分']).trim() === '長官'), s.key + ' 沒有長官（標題寫三梯次都有長官同行）'));
 
 // 引言：必須逐字出現在該梯次、該身分學員的回覆中（⋯⋯ 為省略處；句末可補「。」）
 const norm = s => String(s).replace(/\s+/g, '').replace(/[『]/g, '「').replace(/[』]/g, '」');
