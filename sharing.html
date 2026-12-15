@@ -95,7 +95,8 @@ section[id]{scroll-margin-top:76px}
 
 /* 活動資訊 */
 .info{background:var(--paper);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-.info-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:32px}
+.info-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:32px}
+@media (max-width:1199px){ .info-grid{grid-template-columns:repeat(2,minmax(0,1fr))} }   /* 1200px 以上四欄時卡片大字不斷行 */
 .card{background:var(--cream);border:1px solid var(--line);border-radius:var(--radius);padding:20px 22px;position:relative;overflow:hidden}
 .card .ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--rice);color:var(--brick);margin-bottom:12px}
 .card .ic svg{width:24px;height:24px}
@@ -103,7 +104,6 @@ section[id]{scroll-margin-top:76px}
 .card .v{font:900 clamp(22px,2.4vw,26px)/1.35 var(--serif);margin-top:4px}
 .card .v small{font:500 15px/1.5 var(--sans);color:var(--ink-soft);display:block;margin-top:4px}
 .card.hl{background:linear-gradient(160deg,#fff4e2,#fbe3cf);border-color:#efc9a7}
-.card.contact{grid-column:1/-1}
 .card.contact .v{font-size:20px}
 .card.contact a{color:var(--brick);text-decoration:none;font-weight:700}
 .card.contact a:hover{text-decoration:underline}
@@ -309,8 +309,13 @@ fieldset.field{border:0;margin:0;padding:0}
     <div class="info-grid">
       <div class="card hl reveal">
         <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg></div>
-        <h3>日期與時間</h3>
-        <p class="v">115 年 12 月 31 日（四）<small>12:00 – 13:30</small></p>
+        <h3>日期</h3>
+        <p class="v">115 年 12 月 31 日<small>星期四</small></p>
+      </div>
+      <div class="card hl reveal">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
+        <h3>時間</h3>
+        <p class="v">12:00 – 13:30</p>
       </div>
       <div class="card hl reveal">
         <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0114 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.6"/></svg></div>
