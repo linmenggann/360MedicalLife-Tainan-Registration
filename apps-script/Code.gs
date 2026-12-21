@@ -211,6 +211,7 @@ function onOpen() {
     .addItem('驗收測試：分享會報名人事號不被轉成科學記號', 'testShareTextColumns')
     .addItem('預覽心得分享會邀請信（寄給自己）', 'previewShareInviteDialog')
     .addItem('寄送心得分享會邀請信', 'sendShareInviteDialog')
+    .addItem('再寄一次心得分享會邀請信（第一次已寄過的也寄）', 'resendShareInviteDialog')
     .addSeparator()
     .addItem('驗收測試：人事號不被轉成科學記號', 'testTextColumns')
     .addItem('清除人事號等欄位的前置撇號', 'fixApostrophes')
@@ -2978,10 +2979,18 @@ function testShareTextColumns() {
  * 內容：分享會報名網頁（sharing.html）的活動資訊與報名連結。寄件人顯示為高瑞穗，回覆信寄到高瑞穗信箱，
  *       簽名檔為使用者 2026-12-15 提供的高瑞穗資料。沒有附件、不含個人資料（每封內容相同）。
  * 寄送紀錄：寫在各梯次分頁的「分享會邀請寄送時間」欄（沒有會自動補在最後），已寄過的信箱不會重複寄。
- * 每日寄信額度不足時只寄到額度用完，其餘再執行一次「寄送心得分享會邀請信」即可續寄。
+ * 每日寄信額度不足時只寄到額度用完，其餘再執行一次同一個選單即可續寄。
+ * 再寄一次（使用者 2026-12-21 要求）：選單「再寄一次心得分享會邀請信」寄同一封信給同一份名單（同樣不邀請林宏榮），
+ *   不管第一次是否寄過；寄送時間另記在「分享會邀請再次寄送時間」欄，續寄時只略過這一輪已寄過的信箱。
  */
 const SHARE_INVITE_SUBJECT = '【心得分享會邀請】360°醫學人生｜走進臺南，走進生活 走讀旅行心得分享會（12/31 中午）';
 const SHARE_INVITE_SENT_HEADER = '分享會邀請寄送時間';
+const SHARE_INVITE_RESEND_HEADER = '分享會邀請再次寄送時間';
+// 寄送輪次：寄送紀錄欄位與選單名稱
+const SHARE_INVITE_ROUNDS = {
+  first: { header: SHARE_INVITE_SENT_HEADER, menu: '寄送心得分享會邀請信', title: '寄送心得分享會邀請信' },
+  again: { header: SHARE_INVITE_RESEND_HEADER, menu: '再寄一次心得分享會邀請信', title: '再寄一次心得分享會邀請信' }
+};
 const SHARE_INVITE_EXCLUDE = ['林宏榮'];                      // 不邀請（使用者 2026-12-15 指定）
 const SHARE_INVITE_SENDER_NAME = '奇美醫院教學部 高瑞穗';
 const SHARE_INVITE_REPLY_TO = '800740@chimei.org.tw';
@@ -3059,13 +3068,13 @@ function buildShareInviteEmail_() {
 }
 
 /** 寄送名單：三個梯次分頁合併，扣掉不邀請的人與其信箱，依 E-mail 合併（同一信箱只寄一封）；pending＝尚未寄過 */
-function shareInvitePlan_() {
+function shareInvitePlan_(sentHeader) {
   const key = s => String(s == null ? '' : s).normalize('NFKC').replace(/\s+/g, '');
   const excludeKeys = SHARE_INVITE_EXCLUDE.map(key);
   const okMail = e => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e);
   const excluded = [], bad = [], byMail = {}, groups = [], tabs = [];
   SESSIONS.forEach(session => {
-    const rec = sessionRecipients_(session, SHARE_INVITE_SENT_HEADER);
+    const rec = sessionRecipients_(session, sentHeader || SHARE_INVITE_SENT_HEADER);
     tabs.push(session + ' ' + rec.list.length + ' 列');
     rec.list.forEach(x => {
       if (excludeKeys.indexOf(key(x.reg.name)) !== -1) { excluded.push({ name: x.reg.name, session: session, email: x.reg.email }); return; }
@@ -3107,21 +3116,26 @@ function previewShareInviteDialog() {
     (plan.already.length ? '\n另有 ' + plan.already.length + ' 個信箱已寄過，會略過' : '') +
     (plan.excluded.length ? '\n不邀請：' + shareInviteExNames_(plan) : '') +
     (plan.bad.length ? '\nE-mail 缺漏或格式有誤、不會寄送：' + plan.bad.join('、') : '') +
-    '\n\n確認無誤後，再執行「寄送心得分享會邀請信」（寄出前會列出完整名單）。');
+    '\n\n確認無誤後，再執行「寄送心得分享會邀請信」；要對同一份名單再寄一次時，執行「再寄一次心得分享會邀請信」（寄出前都會列出完整名單）。');
 }
 
 /** 選單：寄送心得分享會邀請信給三個梯次分頁的參與人員（已寄過的略過；寄送前列出名單） */
-function sendShareInviteDialog() {
+function sendShareInviteDialog() { sendShareInviteRound_(SHARE_INVITE_ROUNDS.first); }
+
+/** 選單：再寄一次（第一次已寄過的也寄；這一輪已寄過的略過，可分天續寄） */
+function resendShareInviteDialog() { sendShareInviteRound_(SHARE_INVITE_ROUNDS.again); }
+
+function sendShareInviteRound_(round) {
   const ui = SpreadsheetApp.getUi();
-  const plan = shareInvitePlan_();
+  const plan = shareInvitePlan_(round.header);
   const exNames = shareInviteExNames_(plan);
   if (!plan.pending.length) {
-    ui.alert('沒有需要寄送的對象。\n已寄過 ' + plan.already.length + ' 個信箱' + (exNames ? '，不邀請：' + exNames : '') +
+    ui.alert(round.title + '：沒有需要寄送的對象。\n這一輪已寄過 ' + plan.already.length + ' 個信箱' + (exNames ? '，不邀請：' + exNames : '') +
       (plan.bad.length ? '，E-mail 缺漏或格式有誤 ' + plan.bad.length + ' 位' : '') + '。');
     return;
   }
   const quota = MailApp.getRemainingDailyQuota();
-  if (quota < 1) { ui.alert('今天的寄信額度已用完，請明天再執行「寄送心得分享會邀請信」。'); return; }
+  if (quota < 1) { ui.alert('今天的寄信額度已用完，請明天再執行「' + round.menu + '」。'); return; }
   const batch = plan.pending.slice(0, quota);
   const warn = [];
   if (plan.missingExclude.length) warn.push('設定為不邀請、但三個梯次分頁都找不到的姓名（請確認是否寫錯）：' + plan.missingExclude.join('、'));
@@ -3129,10 +3143,10 @@ function sendShareInviteDialog() {
   if (plan.bad.length) warn.push('E-mail 缺漏或格式有誤、不會寄送的 ' + plan.bad.length + ' 位：\n　' + plan.bad.join('、'));
   if (batch.length < plan.pending.length) {
     warn.push('今天剩餘寄信額度 ' + quota + ' 封，這次只寄前 ' + batch.length + ' 位；其餘 ' + (plan.pending.length - batch.length) +
-      ' 位請明天再執行一次「寄送心得分享會邀請信」（已寄過的會自動略過）。');
+      ' 位請明天再執行一次「' + round.menu + '」（這一輪已寄過的會自動略過）。');
   }
   const lines = batch.map((g, i) => (i + 1) + '. ' + g.names.join('、') + '｜' + g.email);
-  const ok = ui.alert('確認寄送心得分享會邀請信',
+  const ok = ui.alert('確認' + round.title,
     '寄件人：' + SHARE_INVITE_SENDER_NAME + '（回覆信寄到 ' + SHARE_INVITE_REPLY_TO + '）\n主旨：' + SHARE_INVITE_SUBJECT + '\n\n' +
     '將寄給 ' + batch.length + ' 個信箱' + (plan.already.length ? '（另有 ' + plan.already.length + ' 個已寄過，會略過）' : '') +
     (exNames ? '\n不邀請：' + exNames : '') + '\n\n' +
@@ -3161,7 +3175,7 @@ function sendShareInviteDialog() {
     lock.releaseLock();
   }
   const left = plan.pending.length - sent;
-  ui.alert('心得分享會邀請信寄送完成：成功 ' + sent + ' 封' + (failed.length ? '，失敗 ' + failed.length + ' 封：\n' + failed.join('\n') : '') +
-    (left > 0 ? '\n尚有 ' + left + ' 個信箱未寄出，請再執行一次「寄送心得分享會邀請信」（明天額度恢復後）。' : '') +
-    '\n寄送時間已記在各梯次分頁的「' + SHARE_INVITE_SENT_HEADER + '」欄。');
+  ui.alert(round.title + '完成：成功 ' + sent + ' 封' + (failed.length ? '，失敗 ' + failed.length + ' 封：\n' + failed.join('\n') : '') +
+    (left > 0 ? '\n尚有 ' + left + ' 個信箱未寄出，請再執行一次「' + round.menu + '」（明天額度恢復後）。' : '') +
+    '\n寄送時間已記在各梯次分頁的「' + round.header + '」欄。');
 }
